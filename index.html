@@ -133,6 +133,7 @@ main{padding-bottom:80px}
 .ct b{font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ct small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
 .ct .tg{color:#c9bde0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.ct .rel{color:var(--lav);font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .stars-s{display:block;color:var(--pink);font-size:12px;letter-spacing:1px;margin-top:2px}
 .stars-s i{font-style:normal;color:#4a3d60}
 .more{margin-top:18px}
@@ -151,7 +152,7 @@ main{padding-bottom:80px}
 .fillbox .now{flex:1 1 160px;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fillbox .x{margin-inline-start:auto}
 </style>
-<div class="wrap"><div id="fill" hidden aria-live="polite"></div></div>
+<div class="wrap"><div id="relbar" hidden aria-live="polite"></div><div id="fill" hidden aria-live="polite"></div></div>
 <main class="wrap" id="list" aria-live="polite"></main>
 
 <style>
@@ -195,6 +196,11 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .stars button.on{color:var(--pink)}
 .stars button:hover{background:var(--card)}
 .hint{display:block;font-size:13px;margin-top:6px}
+.frel{margin-top:4px}
+.relrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--card);margin-bottom:8px}
+.relrow small{display:block;color:var(--mute);font-size:12px}.relrow b{display:block;font-size:15px;line-height:1.3}
+.relrow .k{color:var(--lav);font-weight:800}
+.btn.sm{min-height:38px;font-size:13px;padding:0 14px}
 .msg{color:var(--peach);font-weight:700;font-size:14px;min-height:0;margin:0}
 .msg:empty{display:none}
 .danger{color:#ffb3c1;background:transparent;border-color:#5a3245}
@@ -236,6 +242,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
           <div><label class="lbl" for="fTitle">Título</label><input id="fTitle" class="in"></div>
           <div><label class="lbl" for="fYear">Año</label><input id="fYear" class="in" inputmode="numeric" maxlength="4"></div>
         </div>
+        <div id="fRel" class="frel" hidden></div>
         <span class="lbl">Estado</span><div class="seg" id="fSt"></div>
         <span class="lbl">Géneros</span><div class="gedit" id="fGen"></div>
         <div class="row"><input id="fGenIn" class="in" placeholder="Agregar género…" list="allGen"><button class="btn" id="fGenAdd">Añadir</button></div>
@@ -386,6 +393,9 @@ function norm(o){
     rating: Math.max(0, Math.min(5, Math.round(+o.rating || 0))),
     prog: String(o.prog || '').slice(0, 80),
     saga: String(o.saga || '').trim().slice(0, 120),
+    wd: /^Q\d+$/.test(o.wd || '') ? o.wd : '',
+    rel: Array.isArray(o.rel) ? o.rel.filter(r => r && /^Q\d+$/.test(r.q || '')).slice(0, 12).map(r => ({q: r.q, t: String(r.t || '').slice(0, 200), y: String(r.y || '').slice(0, 4), type: r.type === 'serie' ? 'serie' : 'pelicula', kind: RELP.includes(r.kind) ? r.kind : 'saga', w: String(r.w || '').slice(0, 200)})) : [],
+    relAt: +o.relAt || 0,
     note: String(o.note || '').slice(0, 3000),
     added: +o.added || Date.now(),
     updated: +o.updated || Date.now()
@@ -498,6 +508,8 @@ async function loadCopy(file, replace){
     }
     save(); render(); renderData();
     if (items.some(i => !i.img && !tried.has(i.id))) { if ($('#dat').open) $('#dat').close(); fillCovers(); }
+    const pend = items.filter(needsRel).map(i => i.id);
+    if (pend.length) queueRel(pend, pend.length > 3);
   } catch (e) { toast('Ese archivo no parece una copia de Mi Estante'); }
 }
 
@@ -592,15 +604,16 @@ async function itunes(q){
   return out.sort((a, b) => sim(q, b.title) - sim(q, a.title));
 }
 const WX = {serie:' TV series', pelicula:' film', anime:' anime', libro:' novel', manga:' manga'};
-async function wiki(q, lang, extra){
-  const u = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=10&prop=pageimages&piprop=thumbnail&pithumbsize=600&pilicense=any&gsrsearch=' + encodeURIComponent(q + (extra || ''));
+async function wikiPages(q, lang){
+  const u = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=10&prop=pageimages|pageprops&ppprop=wikibase_item&piprop=thumbnail&pithumbsize=600&pilicense=any&gsrsearch=' + encodeURIComponent(q);
   const d = await getJSON(u);
-  return Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index).filter(p => p.thumbnail).map(p => {
+  return Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index).map(p => {
     const m = p.title.match(/\s*\(([^)]*)\)$/);
     const y = m && (m[1].match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1];
-    return {title: m ? p.title.slice(0, m.index) : p.title, sub: 'Wikipedia' + (m ? ' · ' + m[1] : ''), year: y || '', img: p.thumbnail.source, genres: []};
+    return {title: m ? p.title.slice(0, m.index) : p.title, sub: 'Wikipedia' + (m ? ' · ' + m[1] : ''), year: y || '', img: p.thumbnail ? p.thumbnail.source : '', genres: [], wd: (p.pageprops && p.pageprops.wikibase_item) || ''};
   });
 }
+async function wiki(q, lang, extra){ return (await wikiPages(q + (extra || ''), lang)).filter(r => r.img); }
 async function openlib(q){
   const d = await getJSON('https://openlibrary.org/search.json?limit=10&fields=title,author_name,first_publish_year,cover_i,subject&q=' + encodeURIComponent(q));
   return (d.docs || []).map(b => ({title: b.title, sub: (b.author_name || []).slice(0, 2).join(', '), year: b.first_publish_year || '', img: b.cover_i ? 'https://covers.openlibrary.org/b/id/' + b.cover_i + '-L.jpg' : '', genres: bookGenres(b.subject)}));
@@ -705,7 +718,8 @@ function cover(i, cls = 'cv'){
 }
 function card(i, showCat){
   const meta2 = [showCat ? catOf(i.cat).one : '', i.year, i.prog].filter(Boolean).join(' · ');
-  return `<button class="card" data-id="${esc(i.id)}">${cover(i)}<span class="badge b-${i.st}">${stLabel(i.st, i.cat)}</span></div><div class="ct"><b>${esc(i.title)}</b>${meta2 ? `<small>${esc(meta2)}</small>` : ''}${i.genres.length ? `<small class="tg">${esc(i.genres.slice(0, 3).join(' · '))}</small>` : ''}${i.rating ? `<span class="stars-s" aria-label="${i.rating} de 5">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}</div></button>`;
+  const rl = relList(i)[0];
+  return `<button class="card" data-id="${esc(i.id)}">${cover(i)}<span class="badge b-${i.st}">${stLabel(i.st, i.cat)}</span></div><div class="ct"><b>${esc(i.title)}</b>${meta2 ? `<small>${esc(meta2)}</small>` : ''}${i.genres.length ? `<small class="tg">${esc(i.genres.slice(0, 3).join(' · '))}</small>` : ''}${i.rating ? `<span class="stars-s" aria-label="${i.rating} de 5">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}${rl ? `<small class="rel">↪ ${esc(relText(rl, i.cat))}</small>` : ''}</div></button>`;
 }
 const HELLO = `<div class="hello">
 <svg viewBox="0 0 440 210" aria-hidden="true">
@@ -872,7 +886,7 @@ function renderBackup(){
   const s = backupState();
   $('#bData').innerHTML = `<span class="dot ${s.cls}"></span>${s.label}`;
 }
-function render(){ buildSagas(); renderTabs(); renderSts(); renderGens(); renderFill(); renderList(); renderBackup(); }
+function render(){ buildSagas(); renderTabs(); renderSts(); renderGens(); renderRel(); renderFill(); renderList(); renderBackup(); }
 
 /* ---------- editor ---------- */
 let ed = {mode:'add', id:null, cat:'anime', res:[], resMode:'full', d:null, dupOk:false, delArm:false};
@@ -912,7 +926,17 @@ function showForm(){
   $('#fSaga').value = d.saga && d.saga !== '-' ? d.saga : '';
   const g = ed.mode === 'edit' ? sagas.get(sagaOf.get(ed.id)) : null;
   $('#fSagaHint').textContent = g ? `Está en la saga «${g.name}» con ${g.members.length - 1} más.` : d.saga === '-' ? 'Separada de sagas. Escribe un nombre para agruparla.' : 'Si le pones el mismo nombre de saga que a otra, se juntan.';
-  renderPv(); renderFSt(); renderFGen(); renderFRate();
+  renderPv(); renderFSt(); renderFGen(); renderFRate(); renderFRel();
+}
+function renderFRel(){
+  const box = $('#fRel');
+  const it = ed.mode === 'edit' ? items.find(x => x.id === ed.id) : null;
+  const list = it ? relList(it) : [];
+  box.hidden = !list.length;
+  box.innerHTML = list.length ? `<span class="lbl">Relacionadas</span>` + list.map(r => {
+    const ex = findExisting(r, r.type === 'serie' ? 'serie' : 'pelicula');
+    return `<div class="relrow"><div><small class="k">${esc(RELK[r.kind])}</small><b>${esc(r.t)}</b><small>${esc([r.type === 'serie' ? 'Serie' : 'Película', r.y].filter(Boolean).join(' · '))}</small></div>${ex ? `<button class="btn sm" data-relopen="${esc(ex.id)}">En tu estante · ${esc(stLabel(ex.st, ex.cat))}</button>` : `<button class="btn sm pri" data-reladd="${esc(r.q)}">+ Agregar</button>`}</div>`;
+  }).join('') : '';
 }
 function renderPv(){
   const el = $('#edImg'), d = ed.d;
@@ -974,13 +998,14 @@ function saveEd(){
     const it = norm({...d, cat: ed.cat, id: uid(), added: Date.now(), updated: Date.now()});
     items.push(it);
     if (ed.back) ed.back = it.id;
+    setTimeout(() => queueRel([it.id], false), 0);
     prefs.lastCat = ed.cat; prefs.lastSt = d.st; savePrefs();
     $('#ed').close();
     toast(`Agregado: ${it.title} · ${stLabel(it.st, it.cat)}`);
   } else {
     const k = items.findIndex(i => i.id === ed.id);
     if (k < 0) return;
-    items[k] = norm({...items[k], ...d, cat: ed.cat, updated: Date.now()});
+    items[k] = norm({...items[k], ...d, cat: ed.cat, wd: items[k].wd, rel: items[k].rel, relAt: items[k].relAt, updated: Date.now()});
     $('#ed').close();
     toast('Cambios guardados');
   }
@@ -991,8 +1016,9 @@ function delEd(){
   const k = items.findIndex(i => i.id === ed.id);
   if (k < 0) return;
   const [gone] = items.splice(k, 1);
+  if (gone.wd) { skipQ.add(gone.wd); saveSkip(); }
   $('#ed').close(); save(); render();
-  toast(`Eliminado: ${gone.title}`, 'Deshacer', () => { items.splice(Math.min(k, items.length), 0, gone); save(); render(); });
+  toast(`Eliminado: ${gone.title}`, 'Deshacer', () => { items.splice(Math.min(k, items.length), 0, gone); if (gone.wd) { skipQ.delete(gone.wd); saveSkip(); } save(); render(); });
 }
 function fileToData(file){
   return new Promise((res, rej) => {
@@ -1039,7 +1065,7 @@ async function runImport(){
   const cat = imp.cat, st = imp.st;
   $('#impGo').textContent = 'Detener'; $('#impProg').hidden = false; $('#impSum').innerHTML = '';
   let added = 0, dup = 0;
-  const noimg = [], check = [];
+  const noimg = [], check = [], newIds = [];
   for (let k = 0; k < lines.length && !imp.stop; k++) {
     const name = lines[k];
     $('#impBar').style.width = (k / lines.length * 100) + '%';
@@ -1051,7 +1077,7 @@ async function runImport(){
     const it = norm({cat, st, title: r && good ? r.title : name, alt: r ? (good ? r.sub : r.title) : '', year: r ? r.year : '', img: r ? r.img : '', genres: r ? r.genres : [], id: uid(), added: Date.now() + k, updated: Date.now() + k});
     if (it.alt && /wikipedia/i.test(it.alt)) it.alt = '';
     if (items.some(i => i.cat === cat && fold(i.title) === fold(it.title))) { dup++; continue; }
-    items.push(it); added++;
+    items.push(it); added++; newIds.push(it.id);
     if (!it.img) noimg.push(it.title); else if (!good) check.push(`${name} → se puso la portada de «${r.title}»`);
     save(); render();
     await sleep(slow ? 3000 : cat === 'anime' || cat === 'manga' ? 1500 : 450);
@@ -1062,7 +1088,180 @@ async function runImport(){
   $('#impSum').innerHTML = `<div class="sum"><p style="margin:0"><span class="ok">${added} agregados</span>${dup ? ` · ${dup} ya estaban` : ''}${noimg.length ? ` · <span class="warn">${noimg.length} sin portada</span>` : ''}</p>${check.length ? `<p class="muted" style="margin:10px 0 0">Revisa estos, quizá no coinciden (toca el título en tu estante para cambiarlo):</p><ul>${li(check)}</ul>` : ''}${noimg.length ? `<p class="muted" style="margin:10px 0 0">Sin portada (puedes ponerla a mano):</p><ul>${li(noimg)}</ul>` : ''}</div>`;
   if (!imp.stop) $('#impTx').value = '';
   imp.running = false; $('#impGo').textContent = 'Importar';
+  if (newIds.length) queueRel(newIds, newIds.length > 3);
   if (ui.cat !== 'todo' && ui.cat !== cat) { ui.cat = cat; ui.genre = null; savePrefs(); render(); }
+}
+
+/* ---------- sagas automáticas y relacionadas (Wikidata) ---------- */
+const RELP = ['prev', 'next', 'origin', 'deriv', 'saga'];
+const RELK = {prev:'Secuela de', next:'Continúa en', origin:'Derivada de', deriv:'Dio origen a', saga:'De la misma saga:'};
+const stripParen = t => String(t || '').replace(/\s*\([^)]*\)$/, '').trim();
+let skipQ = new Set();
+try { skipQ = new Set(JSON.parse(localStorage.getItem('mi-estante:skipq') || '[]')); } catch (e) {}
+function saveSkip(){ try { localStorage.setItem('mi-estante:skipq', JSON.stringify([...skipQ])); } catch (e) {} }
+function relQuery(q){
+  return `SELECT ?rel ?relLabel ?kind ?ser ?serLabel ?date ?isFilm ?isTV ?enwiki WHERE {
+ { wd:${q} wdt:P179 ?ser . ?rel wdt:P179 ?ser . BIND("saga" AS ?kind) }
+ UNION { wd:${q} wdt:P155 ?rel . BIND("prev" AS ?kind) } UNION { ?rel wdt:P156 wd:${q} . BIND("prev" AS ?kind) }
+ UNION { wd:${q} wdt:P156 ?rel . BIND("next" AS ?kind) } UNION { ?rel wdt:P155 wd:${q} . BIND("next" AS ?kind) }
+ UNION { wd:${q} wdt:P144 ?rel . BIND("origin" AS ?kind) } UNION { ?rel wdt:P4969 wd:${q} . BIND("origin" AS ?kind) }
+ UNION { wd:${q} wdt:P4969 ?rel . BIND("deriv" AS ?kind) } UNION { ?rel wdt:P144 wd:${q} . BIND("deriv" AS ?kind) }
+ FILTER(?rel != wd:${q})
+ OPTIONAL { ?rel wdt:P577 ?date }
+ BIND(EXISTS { ?rel wdt:P31/wdt:P279* wd:Q11424 } AS ?isFilm)
+ BIND(EXISTS { ?rel wdt:P31/wdt:P279* wd:Q5398426 } AS ?isTV)
+ OPTIONAL { ?enwiki schema:about ?rel ; schema:isPartOf <https://en.wikipedia.org/> }
+ SERVICE wikibase:label { bd:serviceParam wikibase:language "es,en". }
+} LIMIT 500`;
+}
+async function wdInfo(q){
+  const url = 'https://query.wikidata.org/sparql?format=json&query=' + encodeURIComponent(relQuery(q));
+  let d;
+  try { d = await getJSON(url); }
+  catch (e) { if (/HTTP 429/.test(e.message)) { await sleep(6000); d = await getJSON(url); } else throw e; }
+  const map = new Map();
+  ((d.results && d.results.bindings) || []).forEach(b => {
+    const id = b.rel.value.split('/').pop();
+    const t = b.relLabel ? b.relLabel.value : '';
+    if (!t || /^Q\d+$/.test(t)) return;
+    const k = id + '|' + b.kind.value + '|' + (b.ser ? b.ser.value : '');
+    const y = b.date ? b.date.value.slice(0, 4) : '';
+    const o = map.get(k);
+    if (o) { if (y && (!o.y || y < o.y)) o.y = y; return; }
+    let w = '';
+    if (b.enwiki) { try { w = decodeURIComponent(b.enwiki.value.split('/wiki/')[1] || '').replace(/_/g, ' '); } catch (e) {} }
+    map.set(k, {q: id, t, kind: b.kind.value, y, film: !!b.isFilm && b.isFilm.value === 'true', tv: !!b.isTV && b.isTV.value === 'true', w, ser: b.ser ? b.ser.value.split('/').pop() : '', serT: b.serLabel ? b.serLabel.value : ''});
+  });
+  return [...map.values()];
+}
+async function wdResolve(it){
+  if (it.wd) return it.wd;
+  const names = [...new Set([it.alt, it.title].map(x => String(x || '').trim()).filter(Boolean))];
+  const kind = {en: it.cat === 'serie' ? ' TV series' : ' film', es: it.cat === 'serie' ? ' serie' : ' película'};
+  let best = null;
+  for (const n of names) {
+    for (const lang of ['en', 'es']) {
+      let res = [];
+      try { res = (await wikiPages(n + (it.year ? ' ' + it.year : '') + kind[lang], lang)).filter(r => r.wd); } catch (e) { if (lang === 'en' && n === names[0]) throw e; }
+      const b = pickBest(res, n, it.year);
+      if (b && (!best || b.score > best.score)) best = b;
+      if (best && best.score >= .8) return best.r.wd;
+    }
+  }
+  return best && best.score >= .6 ? best.r.wd : '';
+}
+function findExisting(r, cat){
+  return items.find(x => x.wd === r.q) || items.find(x => x.cat === cat && (sim(x.title, r.t) >= .95 || (r.w && sim(x.alt || x.title, stripParen(r.w)) >= .95)) && (!x.year || !r.y || Math.abs(+x.year - +r.y) <= 1));
+}
+async function relLookup(it){
+  const out = {added: [], saga: ''};
+  it.relAt = Date.now();
+  let q;
+  try { q = await wdResolve(it); } catch (e) { it.relAt = 0; throw e; }
+  if (!q) return out;
+  it.wd = q;
+  let rows;
+  try { rows = await wdInfo(q); } catch (e) { it.relAt = 0; throw e; }
+  const thisYear = new Date().getFullYear();
+  let cand = null;
+  if (it.cat === 'pelicula' && it.saga !== '-') {
+    const bySer = new Map();
+    rows.filter(r => r.kind === 'saga' && r.ser).forEach(r => {
+      if (!bySer.has(r.ser)) bySer.set(r.ser, {name: r.serT, films: new Map(), all: new Set()});
+      const g = bySer.get(r.ser); g.all.add(r.q); if (r.film) g.films.set(r.q, r);
+    });
+    cand = [...bySer.values()].filter(g => g.films.size >= 1 && g.all.size <= 14 && g.name && !/^Q\d+$/.test(g.name)).sort((a, b) => a.all.size - b.all.size)[0] || null;
+    if (cand) {
+      const name = it.saga || cand.name;
+      if (!it.saga) it.saga = name;
+      out.saga = name;
+      for (const r of cand.films.values()) {
+        const ex = findExisting(r, 'pelicula');
+        if (ex) { if (!ex.saga) ex.saga = name; if (!ex.wd) ex.wd = r.q; continue; }
+        if (skipQ.has(r.q) || !r.y || +r.y > thisYear + 1) continue;
+        const n = norm({id: uid(), title: r.t, alt: r.w && fold(stripParen(r.w)) !== fold(r.t) ? stripParen(r.w) : '', year: r.y, cat: 'pelicula', st: 'pendiente', saga: name, wd: r.q, relAt: Date.now(), added: Date.now(), updated: Date.now()});
+        items.push(n); out.added.push(n);
+      }
+    }
+  }
+  const best = new Map();
+  rows.forEach(r => {
+    if (!(r.film || r.tv)) return;
+    if (r.kind === 'saga' && (r.film || !cand)) return;
+    if (cand && cand.films.has(r.q)) return;
+    const o = best.get(r.q);
+    if (!o || RELP.indexOf(r.kind) < RELP.indexOf(o.kind)) best.set(r.q, {q: r.q, t: r.t, y: r.y, type: r.tv && !r.film ? 'serie' : 'pelicula', kind: r.kind, w: r.w});
+  });
+  it.rel = [...best.values()].sort((a, b) => RELP.indexOf(a.kind) - RELP.indexOf(b.kind)).slice(0, 8);
+  return out;
+}
+function relList(i){
+  const g = sagaOf.get(i.id);
+  return (i.rel || []).filter(r => { const ex = items.find(x => x.wd === r.q); return !(ex && g && sagaOf.get(ex.id) === g); });
+}
+function relText(r, cat){ return `${RELK[r.kind]} «${r.t}»${r.type !== cat ? (r.type === 'serie' ? ' (serie)' : ' (película)') : ''}`; }
+
+let relQ = [], relRun = false, relResult = null;
+let relStat = {bulk:false, done:0, total:0, added:[], sagas:new Set(), now:''};
+const needsRel = i => (i.cat === 'pelicula' || i.cat === 'serie') && !i.relAt;
+function queueRel(ids, bulk){
+  const fresh = ids.filter(id => !relQ.includes(id));
+  if (!fresh.length) return;
+  relQ.push(...fresh);
+  relStat.total += fresh.length;
+  if (bulk) relStat.bulk = true;
+  relWorker();
+}
+async function relWorker(){
+  if (relRun) return;
+  relRun = true; renderRel();
+  let fails = 0;
+  while (relQ.length) {
+    const id = relQ.shift();
+    const it = items.find(x => x.id === id);
+    if (it && needsRel(it)) {
+      relStat.now = it.title; renderRel();
+      try {
+        const r = await relLookup(it);
+        fails = 0;
+        if (r.added.length) {
+          relStat.added.push(...r.added.map(x => x.id)); relStat.sagas.add(r.saga);
+          if (!relStat.bulk) toast(`Saga «${r.saga}»: agregué ${r.added.length} ${r.added.length === 1 ? 'película' : 'películas'} más a Quiero ver`, 'Ver saga', () => { buildSagas(); openSaga(it.id); });
+        }
+        save(); render();
+      } catch (e) { console.warn(e); if (++fails >= 4) { relQ = []; toast('No pude buscar sagas ahora (¿sin internet?). Lo intento la próxima vez.'); } }
+      await sleep(300);
+    }
+    relStat.done++; renderRel();
+  }
+  relRun = false;
+  if (relStat.bulk && relStat.added.length) relResult = {n: relStat.added.length, sagas: [...relStat.sagas], ids: relStat.added.slice()};
+  relStat = {bulk:false, done:0, total:0, added:[], sagas:new Set(), now:''};
+  render();
+  if (items.some(i => !i.img && !tried.has(i.id))) fillCovers();
+}
+function renderRel(){
+  const B = $('#relbar');
+  let h = '';
+  if (relRun && relStat.bulk) h = `<b>Buscando sagas y continuaciones… ${relStat.done} de ${relStat.total}</b><div class="bar"><i style="width:${relStat.done / Math.max(1, relStat.total) * 100}%"></i></div><span class="muted now">${esc(relStat.now)}</span><button class="btn" data-act="relstop">Detener</button>`;
+  else if (relResult) h = `<b>Completé ${relResult.sagas.length} ${relResult.sagas.length === 1 ? 'saga' : 'sagas'}: agregué ${relResult.n} ${relResult.n === 1 ? 'película' : 'películas'} a Quiero ver.</b><span class="muted now">${esc(relResult.sagas.slice(0, 6).join(', '))}${relResult.sagas.length > 6 ? '…' : ''}</span><button class="btn" data-act="relundo">Deshacer</button><button class="x" data-act="reldone" aria-label="Cerrar aviso">×</button>`;
+  B.hidden = !h;
+  B.innerHTML = h ? `<div class="fillbox">${h}</div>` : '';
+}
+function undoRel(){
+  if (!relResult) return;
+  const ids = new Set(relResult.ids);
+  items.forEach(i => { if (ids.has(i.id) && i.wd) skipQ.add(i.wd); });
+  items = items.filter(i => !ids.has(i.id));
+  saveSkip(); relResult = null; save(); render();
+  toast('Listo, quité las películas que había agregado');
+}
+function addRel(r){
+  const cat = r.type === 'serie' ? 'serie' : 'pelicula';
+  const n = norm({id: uid(), title: r.t, alt: r.w && fold(stripParen(r.w)) !== fold(r.t) ? stripParen(r.w) : '', year: r.y, cat, st: 'pendiente', wd: r.q, added: Date.now(), updated: Date.now()});
+  items.push(n); skipQ.delete(r.q); saveSkip();
+  save(); render(); queueRel([n.id], false); fillCovers();
+  return n;
 }
 
 /* ---------- portadas que faltan ---------- */
@@ -1076,8 +1275,8 @@ async function fillCovers(){
   if (!todo.length) return;
   fill = {running:true, stop:false, done:0, total:todo.length, found:0, now:'', result:null};
   renderFill();
-  for (const it of todo) {
-    if (fill.stop) break;
+  while (todo.length && !fill.stop) {
+    const it = todo.shift();
     fill.now = it.title; renderFill();
     const {best, slow} = await autoFind(it.cat, it);
     tried.add(it.id);
@@ -1092,6 +1291,10 @@ async function fillCovers(){
     fill.done++;
     renderFill();
     await sleep(slow ? 3000 : 350);
+    if (!todo.length && !fill.stop) {
+      const more = items.filter(i => !i.img && !tried.has(i.id));
+      todo.push(...more); fill.total += more.length;
+    }
   }
   saveTried();
   fill.running = false;
@@ -1193,6 +1396,9 @@ document.addEventListener('click', e => {
   else if (a === 'load') { $('#loadIn').dataset.replace = $('#repl') && $('#repl').checked ? '1' : ''; $('#loadIn').click(); }
   else if (a === 'copy') copyText();
   else if (a === 'fill') fillCovers();
+  else if (a === 'relstop') { relQ = []; }
+  else if (a === 'relundo') undoRel();
+  else if (a === 'reldone') { relResult = null; renderRel(); }
   else if (a === 'fillstop') { fill.stop = true; }
   else if (a === 'filldone') { fill.result = null; renderFill(); }
   else if (a === 'fillskip') { items.forEach(i => { if (!i.img) tried.add(i.id); }); saveTried(); renderFill(); }
@@ -1239,6 +1445,18 @@ $('#fGenAdd').addEventListener('click', addGenre);
 $('#fGenIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addGenre(); } });
 $('#fRate').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { const n = +b.dataset.n; ed.d.rating = ed.d.rating === n ? 0 : n; renderFRate(); } });
 $('#edSave').addEventListener('click', saveEd);
+$('#fRel').addEventListener('click', e => {
+  const o = e.target.closest('[data-relopen]');
+  if (o) { const id = o.dataset.relopen; $('#ed').close(); openEdit(id); return; }
+  const a = e.target.closest('[data-reladd]');
+  if (a) {
+    const it = items.find(x => x.id === ed.id); if (!it) return;
+    const r = (it.rel || []).find(x => x.q === a.dataset.reladd); if (!r) return;
+    const n = addRel(r);
+    edMsg(`Agregado a ${catOf(n.cat).n} · Quiero ver`);
+    renderFRel();
+  }
+});
 $('#edDel').addEventListener('click', delEd);
 $('#ed').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#edForm').hidden) { e.preventDefault(); saveEd(); } });
 $('#sgList').addEventListener('click', e => {
@@ -1285,7 +1503,7 @@ $('#impGo').addEventListener('click', runImport);
 document.addEventListener('keydown', e => {
   if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); }
 });
-window.addEventListener('beforeunload', e => { if (imp.running || fill.running) { e.preventDefault(); e.returnValue = ''; } });
+window.addEventListener('beforeunload', e => { if (imp.running) { e.preventDefault(); e.returnValue = ''; } });
 
 /* ---------- arranque ---------- */
 (async () => {
@@ -1299,6 +1517,8 @@ window.addEventListener('beforeunload', e => { if (imp.running || fill.running) 
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
   loaded = true;
   render();
+  const pend = items.filter(needsRel).map(i => i.id);
+  if (pend.length) setTimeout(() => queueRel(pend, pend.length > 3), 1200);
 })();
 render();
 }
