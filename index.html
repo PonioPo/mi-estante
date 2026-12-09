@@ -194,6 +194,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .stars button{border:0;background:none;font-size:28px;color:#4a3d60;width:44px;height:44px;border-radius:10px}
 .stars button.on{color:var(--pink)}
 .stars button:hover{background:var(--card)}
+.hint{display:block;font-size:13px;margin-top:6px}
 .msg{color:var(--peach);font-weight:700;font-size:14px;min-height:0;margin:0}
 .msg:empty{display:none}
 .danger{color:#ffb3c1;background:transparent;border-color:#5a3245}
@@ -239,6 +240,10 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
         <span class="lbl">Géneros</span><div class="gedit" id="fGen"></div>
         <div class="row"><input id="fGenIn" class="in" placeholder="Agregar género…" list="allGen"><button class="btn" id="fGenAdd">Añadir</button></div>
         <datalist id="allGen"></datalist>
+        <label class="lbl" for="fSaga">Saga o colección</label>
+        <input id="fSaga" class="in" list="allSaga" placeholder="Se detecta sola · o escribe un nombre (ej. Kick-Ass)" autocomplete="off">
+        <small class="muted hint" id="fSagaHint"></small>
+        <datalist id="allSaga"></datalist>
         <span class="lbl">Calificación</span><div class="stars" id="fRate"></div>
         <label class="lbl" for="fProg">Progreso</label><input id="fProg" class="in" placeholder="Ej. Temporada 2, cap. 5 · Tomo 12">
         <label class="lbl" for="fNote">Notas</label><textarea id="fNote" class="in" placeholder="Lo que quieras recordar"></textarea>
@@ -264,6 +269,47 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .box p{margin:0 0 10px;color:var(--mute);font-size:15px}
 .ok{color:var(--mint);font-weight:800}.warn{color:var(--peach);font-weight:800}
 </style>
+<style>
+.stackw{position:relative;isolation:isolate}
+.stackw .bk{position:absolute;inset:0;border-radius:var(--r);overflow:hidden;background:#3b2f57;box-shadow:0 8px 18px -12px #000}
+.stackw .bk img{width:100%;height:100%;object-fit:cover;opacity:.5}
+.stackw .bk1{transform:translate(8px,-8px);z-index:-1}
+.stackw .bk2{transform:translate(16px,-16px);z-index:-2;background:#2f2547}
+.card.sg:hover .cv{transform:translate(-3px,3px)}
+.b-saga{color:var(--pink)}
+.sgst{color:var(--mute)!important}.sgst .sep{display:inline-block;width:10px}
+.d-actual{color:var(--lav)}.d-pendiente{color:var(--peach)}.d-terminado{color:var(--mint)}
+@media(max-width:600px){.stackw .bk1{transform:translate(5px,-5px)}.stackw .bk2{transform:translate(10px,-10px)}}
+#sg{width:min(720px,94vw)}
+.dh small{display:block;margin-top:4px;font-size:14px}
+.sgprog{display:flex;align-items:center;gap:14px;font-weight:700;font-size:14px;color:var(--mute)}
+.sgprog .bar{flex:1;margin:0;height:8px}.sgprog .bar i{background:var(--mint)}
+.sglist{display:grid;gap:12px;margin-top:16px}
+.sgrow{display:grid;grid-template-columns:72px minmax(0,1fr) auto;gap:14px;align-items:center;padding:10px;border-radius:14px;background:var(--card)}
+.sgcv{all:unset;cursor:pointer;position:relative;display:block;border-radius:10px}
+.sgcv:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.sgcv .cv{border-radius:10px}.sgcv .cv.noimg::before{font-size:26px}
+.sgnum{position:absolute;left:-6px;top:-6px;width:24px;height:24px;border-radius:50%;background:var(--lav);color:#1d1530;font:700 13px/24px Outfit,sans-serif;text-align:center}
+.sgtitle{display:block;font:800 16px "Nunito Sans",sans-serif;color:var(--ink);line-height:1.3}
+.sgtx small{display:block;color:var(--mute);font-size:13px;margin-top:3px}
+.sgact{display:grid;justify-items:end;gap:6px}
+.stsel{min-height:40px;border-radius:10px;border:1px solid var(--line);background:var(--bg);font-weight:800;font-size:14px;padding:0 10px}
+.stsel.st-actual{color:var(--lav)}.stsel.st-pendiente{color:var(--peach)}.stsel.st-terminado{color:var(--mint)}
+.stsel option{color:var(--ink);background:var(--bg2)}
+.sgrm{font-size:13px;color:var(--mute)}.sgrm:hover{color:#ffb3c1}
+#sgRen{margin-top:14px}
+@media(max-width:600px){.sgrow{grid-template-columns:60px minmax(0,1fr)}.sgact{grid-column:1/-1;grid-template-columns:1fr auto;justify-items:stretch;align-items:center}}
+</style>
+<dialog id="sg" aria-labelledby="sgT">
+  <div class="dh"><div><h2 id="sgT"></h2><small class="muted" id="sgSub"></small></div><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="db">
+    <div class="sgprog"><div class="bar"><i id="sgBar"></i></div><span id="sgProg"></span></div>
+    <div id="sgList" class="sglist"></div>
+    <div id="sgRen" class="row" hidden><input id="sgName" class="in" aria-label="Nombre de la saga"><button class="btn pri" id="sgRenOk">Guardar</button></div>
+  </div>
+  <div class="df"><button class="btn" id="sgRenBtn">Renombrar</button><span class="sp"></span><button class="btn pri" id="sgAdd">+ Agregar otra a esta saga</button></div>
+</dialog>
+
 <dialog id="imp" aria-labelledby="impT">
   <div class="dh"><h2 id="impT">Importar mi lista</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
   <div class="db">
@@ -339,6 +385,7 @@ function norm(o){
     year: o.year ? String(o.year).replace(/\D/g, '').slice(0, 4) : '',
     rating: Math.max(0, Math.min(5, Math.round(+o.rating || 0))),
     prog: String(o.prog || '').slice(0, 80),
+    saga: String(o.saga || '').trim().slice(0, 120),
     note: String(o.note || '').slice(0, 3000),
     added: +o.added || Date.now(),
     updated: +o.updated || Date.now()
@@ -631,7 +678,7 @@ const inScope = i => (ui.cat === 'todo' || i.cat === ui.cat);
 function visible(){
   const words = fold(ui.q).split(/\s+/).filter(Boolean);
   return items.filter(i => inScope(i) && (ui.st === 'todos' || i.st === ui.st) && (!ui.genre || i.genres.includes(ui.genre)) &&
-    (!words.length || (h => words.every(w => h.includes(w)))(fold([i.title, i.alt, i.genres.join(' '), i.note, i.year].join(' ')))));
+    (!words.length || (h => words.every(w => h.includes(w)))(fold([i.title, i.alt, i.genres.join(' '), i.note, i.year, sagaNameOf(i)].join(' ')))));
 }
 function renderTabs(){
   const cnt = k => k === 'todo' ? items.length : items.filter(i => i.cat === k).length;
@@ -675,33 +722,136 @@ const HELLO = `<div class="hello">
 <div class="row"><button class="btn pri" data-act="add">+ Agregar el primero</button><button class="btn" data-act="import">Pegar mi lista de Discord</button></div>
 <p style="font-size:15px">¿Ya tienes una copia guardada? <button class="link" data-act="data">Cárgala aquí</button></p>
 </div>`;
+/* ---------- sagas ---------- */
+const ROMAN = 'ii|iii|iv|v|vi|vii|viii|ix|x';
+const NUM_END = new RegExp('[\\s.\\-]+(?:\\d{1,4}|' + ROMAN + ')$', 'i');
+function sagaBase(t){
+  let s = String(t || '').trim();
+  s = s.split(/\s*[:–—]\s+|\s+-\s+/)[0];
+  s = s.replace(/\s*\([^)]*\)\s*$/, '');
+  const m = s.match(/^(.+?)\s+(?:y (?:el|la|los|las)|and the)\s+/i);
+  if (m && m[1].trim().split(/\s+/).length >= 2) s = m[1];
+  s = s.replace(/\s+(?:season|temporada|part|parte|chapter|vol\.?|volume|volumen|libro|book|tomo)\s*\d+$/i, '');
+  s = s.replace(/\s+(?:\d+(?:st|nd|rd|th)\s+season|final season|the movie|the final chapter)$/i, '');
+  const n = s.replace(NUM_END, '');
+  if (n.trim().length >= 2) s = n;
+  return s.trim();
+}
+const skey = t => fold(t).replace(/[^a-z0-9]+/g, ' ').trim();
+function sagaKeys(i){
+  if (i.saga === '-') return [];
+  if (i.saga) return [skey(i.saga)].filter(Boolean);
+  return [...new Set([i.title, i.alt].filter(Boolean).map(t => skey(sagaBase(t))).filter(k => k.length >= 2))];
+}
+const byYear = (a, b) => (+a.year || 9999) - (+b.year || 9999) || a.title.localeCompare(b.title, 'es');
+let sagas = new Map(), sagaOf = new Map();
+function buildSagas(){
+  const parent = new Map(), owner = new Map();
+  const find = x => { while (parent.get(x) !== x) { parent.set(x, parent.get(parent.get(x))); x = parent.get(x); } return x; };
+  items.forEach(i => parent.set(i.id, i.id));
+  items.forEach(i => sagaKeys(i).forEach(k => {
+    const kk = i.cat + '|' + k;
+    if (owner.has(kk)) { const a = find(i.id), b = find(owner.get(kk)); if (a !== b) parent.set(a, b); }
+    else owner.set(kk, i.id);
+  }));
+  const groups = new Map();
+  items.forEach(i => { if (!sagaKeys(i).length) return; const r = find(i.id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
+  sagas = new Map(); sagaOf = new Map();
+  groups.forEach((m, r) => {
+    if (m.length < 2) return;
+    m.sort(byYear);
+    const man = m.map(x => x.saga).filter(x => x && x !== '-');
+    sagas.set(r, {key: r, cat: m[0].cat, members: m, name: man[0] || sagaBase(m[0].title) || m[0].title});
+    m.forEach(x => sagaOf.set(x.id, r));
+  });
+  const names = new Set([...sagas.values()].map(g => g.name));
+  items.forEach(i => { if (i.saga && i.saga !== '-') names.add(i.saga); });
+  $('#allSaga').innerHTML = [...names].sort((a, b) => a.localeCompare(b, 'es')).map(n => `<option value="${esc(n)}">`).join('');
+}
+function sagaNameOf(i){ const g = sagas.get(sagaOf.get(i.id)); return g ? g.name : ''; }
+const UNIT = {serie:'series', pelicula:'películas', anime:'títulos', libro:'libros', manga:'mangas'};
+const stShort = (s, c) => s === 'terminado' ? 'terminado' : s === 'actual' ? (READ(c) ? 'leyendo' : 'viendo') : (READ(c) ? 'por leer' : 'por ver');
+function sagaCard(g, showCat){
+  const m = g.members;
+  const front = m.find(x => x.img) || m[0];
+  const backs = m.filter(x => x !== front).slice(0, 2);
+  const ys = m.map(x => +x.year).filter(Boolean);
+  const yr = ys.length ? (Math.min(...ys) === Math.max(...ys) ? String(ys[0]) : Math.min(...ys) + '–' + Math.max(...ys)) : '';
+  const meta2 = [showCat ? catOf(g.cat).one : '', yr, m.length + ' ' + UNIT[g.cat]].filter(Boolean).join(' · ');
+  const cnt = ST.map(st => [st, m.filter(x => x.st === st).length]).filter(([, n]) => n);
+  return `<button class="card sg" data-sg="${esc(m[0].id)}"><div class="stackw">${backs.map((b, k) => `<div class="bk bk${k + 1}">${b.img ? `<img src="${esc(b.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.remove()">` : ''}</div>`).join('')}${cover(front)}<span class="badge b-saga">Saga · ${m.length}</span></div></div><div class="ct"><b>${esc(g.name)}</b><small>${esc(meta2)}</small><small class="sgst">${cnt.map(([st, n]) => `<span class="d-${st}">●</span> ${n} ${stShort(st, g.cat)}`).join('<span class="sep"></span>')}</small></div></button>`;
+}
+function unitsOf(list){
+  const out = [], seen = new Set();
+  list.forEach(i => {
+    const k = sagaOf.get(i.id);
+    if (!k) out.push({i});
+    else if (!seen.has(k)) { seen.add(k); out.push({g: sagas.get(k)}); }
+  });
+  out.forEach(u => {
+    const m = u.i ? [u.i] : u.g.members;
+    u.k = {upd: Math.max(...m.map(x => x.updated)), add: Math.max(...m.map(x => x.added)), name: u.i ? u.i.title : u.g.name, year: Math.max(...m.map(x => +x.year || 0)), rate: Math.max(...m.map(x => x.rating))};
+  });
+  const S = {reciente: (a, b) => b.k.upd - a.k.upd, agregado: (a, b) => b.k.add - a.k.add, az: (a, b) => a.k.name.localeCompare(b.k.name, 'es', {sensitivity:'base'}), anio: (a, b) => b.k.year - a.k.year || a.k.name.localeCompare(b.k.name, 'es'), nota: (a, b) => b.k.rate - a.k.rate || b.k.upd - a.k.upd};
+  return out.sort(S[ui.sort] || S.reciente);
+}
+const uSt = u => u.i ? u.i.st : u.g.members.some(m => m.st === 'actual') ? 'actual' : u.g.members.every(m => m.st === 'terminado') ? 'terminado' : 'pendiente';
+const uN = list => list.reduce((n, u) => n + (u.i ? 1 : u.g.members.length), 0);
+const uCard = (u, showCat) => u.i ? card(u.i, showCat) : sagaCard(u.g, showCat);
+
 const LIMIT = 12;
 function renderList(){
   const L = $('#list');
   if (!loaded) { L.innerHTML = ''; return; }
   if (!items.length) { L.innerHTML = HELLO; return; }
-  const v = visible().sort(SORTS[ui.sort] || SORTS.reciente);
+  const v = visible();
   if (!v.length) {
     L.innerHTML = `<div class="empty"><h2>Nada por aquí</h2><p>${ui.q ? `No encontré «${esc(ui.q)}» con estos filtros.` : 'No hay títulos con estos filtros.'}</p><button class="btn" data-act="clear">Quitar filtros</button>${ui.q ? `<button class="btn pri" data-act="addq">Agregar «${esc(ui.q)}»</button>` : ''}</div>`;
     return;
   }
+  const units = unitsOf(v);
   if (ui.q || ui.genre || (ui.cat !== 'todo' && ui.st !== 'todos')) {
-    L.innerHTML = `<p class="count">${v.length} ${v.length === 1 ? 'título' : 'títulos'}</p><div class="grid">${v.map(i => card(i, ui.cat === 'todo')).join('')}</div>`;
+    L.innerHTML = `<p class="count">${v.length} ${v.length === 1 ? 'título' : 'títulos'}</p><div class="grid">${units.map(u => uCard(u, ui.cat === 'todo')).join('')}</div>`;
     return;
   }
   if (ui.cat === 'todo') {
     L.innerHTML = CATS.map(c => {
-      const g = v.filter(i => i.cat === c.k);
+      const g = units.filter(u => (u.i || u.g).cat === c.k);
       if (!g.length) return '';
-      return `<section class="shelf"><h2>${c.n}<small>${g.length}</small><button class="link" data-cat="${c.k}">Abrir ${c.n.toLowerCase()} →</button></h2><div class="grid">${g.slice(0, LIMIT).map(i => card(i)).join('')}</div>${g.length > LIMIT ? `<button class="btn more" data-cat="${c.k}">Ver ${c.k === 'anime' ? 'los' : c.k === 'pelicula' || c.k === 'serie' ? 'las' : 'los'} ${g.length}</button>` : ''}</section>`;
+      const n = v.filter(i => i.cat === c.k).length;
+      return `<section class="shelf"><h2>${c.n}<small>${n}</small><button class="link" data-cat="${c.k}">Abrir ${c.n.toLowerCase()} →</button></h2><div class="grid">${g.slice(0, LIMIT).map(u => uCard(u)).join('')}</div>${g.length > LIMIT ? `<button class="btn more" data-cat="${c.k}">Ver ${c.k === 'pelicula' || c.k === 'serie' ? 'las' : 'los'} ${n}</button>` : ''}</section>`;
     }).join('');
     return;
   }
-  L.innerHTML = ST.map(s => {
-    const g = v.filter(i => i.st === s);
+  L.innerHTML = ST.map(st => {
+    const g = units.filter(u => uSt(u) === st);
     if (!g.length) return '';
-    return `<section class="shelf"><h2>${stLabel(s, ui.cat)}<small>${g.length}</small></h2><div class="grid">${g.map(i => card(i)).join('')}</div></section>`;
+    return `<section class="shelf"><h2>${stLabel(st, ui.cat)}<small>${uN(g)}</small></h2><div class="grid">${g.map(u => uCard(u)).join('')}</div></section>`;
   }).join('');
+}
+
+/* ---------- ventana de saga ---------- */
+let sgId = null;
+function openSaga(id){
+  if (!sagaOf.get(id)) return;
+  sgId = id;
+  $('#sgRen').hidden = true;
+  renderSaga();
+  if (!$('#sg').open) $('#sg').showModal();
+}
+function renderSaga(){
+  const g = sagas.get(sagaOf.get(sgId));
+  if (!g) { if ($('#sg').open) $('#sg').close(); return; }
+  const m = g.members, done = m.filter(x => x.st === 'terminado').length;
+  $('#sgT').textContent = g.name;
+  $('#sgSub').textContent = `Saga · ${m.length} ${UNIT[g.cat]}`;
+  $('#sgBar').style.width = (done / m.length * 100) + '%';
+  $('#sgProg').textContent = `${done} de ${m.length} ${done === 1 ? 'terminada' : 'terminadas'}`;
+  $('#sgList').innerHTML = m.map((x, k) => `<div class="sgrow">
+    <button class="sgcv" data-open="${esc(x.id)}" aria-label="Editar ${esc(x.title)}">${cover(x)}</div><span class="sgnum">${k + 1}</span></button>
+    <div class="sgtx"><button class="link sgtitle" data-open="${esc(x.id)}">${esc(x.title)}</button><small>${esc([x.year, x.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · '))}</small>${x.rating ? `<span class="stars-s">${'★'.repeat(x.rating)}<i>${'★'.repeat(5 - x.rating)}</i></span>` : ''}</div>
+    <div class="sgact"><select class="stsel st-${x.st}" data-sid="${esc(x.id)}" aria-label="Estado de ${esc(x.title)}">${ST.map(st => `<option value="${st}"${x.st === st ? ' selected' : ''}>${stLabel(st, x.cat)}</option>`).join('')}</select><button class="link sgrm" data-rm="${esc(x.id)}">Quitar de la saga</button></div>
+  </div>`).join('');
 }
 function relTime(t){
   if (!t) return 'nunca';
@@ -722,18 +872,18 @@ function renderBackup(){
   const s = backupState();
   $('#bData').innerHTML = `<span class="dot ${s.cls}"></span>${s.label}`;
 }
-function render(){ renderTabs(); renderSts(); renderGens(); renderFill(); renderList(); renderBackup(); }
+function render(){ buildSagas(); renderTabs(); renderSts(); renderGens(); renderFill(); renderList(); renderBackup(); }
 
 /* ---------- editor ---------- */
 let ed = {mode:'add', id:null, cat:'anime', res:[], resMode:'full', d:null, dupOk:false, delArm:false};
 let seq = 0;
-const blank = () => ({title:'', alt:'', year:'', img:'', genres:[], st: prefs.lastSt || 'pendiente', rating:0, prog:'', note:''});
+const blank = () => ({title:'', alt:'', year:'', img:'', genres:[], st: prefs.lastSt || 'pendiente', rating:0, prog:'', note:'', saga: ed.preSaga || ''});
 function edMsg(t){ $('#edMsg').textContent = t || ''; }
 function renderEdCat(){
   $('#edCat').innerHTML = CATS.map(c => `<button class="chip" data-ec="${c.k}" aria-pressed="${ed.cat === c.k}">${c.one}</button>`).join('');
 }
-function openAdd(prefill){
-  ed = {mode:'add', id:null, cat: ui.cat !== 'todo' ? ui.cat : (prefs.lastCat || 'anime'), res:[], resMode:'full', d:null, dupOk:false, delArm:false};
+function openAdd(prefill, opt = {}){
+  ed = {mode:'add', id:null, cat: opt.cat || (ui.cat !== 'todo' ? ui.cat : (prefs.lastCat || 'anime')), res:[], resMode:'full', d:null, dupOk:false, delArm:false, preSaga: opt.saga || '', back: opt.back || null};
   $('#edT').textContent = 'Agregar';
   $('#edSearch').hidden = false; $('#edForm').hidden = true; $('#edRes').innerHTML = '';
   $('#edDel').hidden = true; $('#edSave').hidden = true; $('#urlRow').hidden = true; edMsg('');
@@ -746,7 +896,7 @@ function openAdd(prefill){
 function openEdit(id){
   const it = items.find(i => i.id === id);
   if (!it) return;
-  ed = {mode:'edit', id, cat: it.cat, res:[], resMode:'img', d: {...it, genres:[...it.genres]}, dupOk:false, delArm:false};
+  ed = {mode:'edit', id, cat: it.cat, res:[], resMode:'img', d: {...it, genres:[...it.genres]}, dupOk:false, delArm:false, back: arguments[1] || null};
   $('#edT').textContent = 'Editar';
   $('#edSearch').hidden = true; $('#edRes').innerHTML = ''; $('#urlRow').hidden = true; edMsg('');
   $('#edDel').hidden = false; $('#edDel').textContent = 'Eliminar';
@@ -759,6 +909,9 @@ function showForm(){
   const d = ed.d;
   $('#edForm').hidden = false; $('#edSave').hidden = false;
   $('#fTitle').value = d.title; $('#fYear').value = d.year || ''; $('#fProg').value = d.prog || ''; $('#fNote').value = d.note || '';
+  $('#fSaga').value = d.saga && d.saga !== '-' ? d.saga : '';
+  const g = ed.mode === 'edit' ? sagas.get(sagaOf.get(ed.id)) : null;
+  $('#fSagaHint').textContent = g ? `Está en la saga «${g.name}» con ${g.members.length - 1} más.` : d.saga === '-' ? 'Separada de sagas. Escribe un nombre para agruparla.' : 'Si le pones el mismo nombre de saga que a otra, se juntan.';
   renderPv(); renderFSt(); renderFGen(); renderFRate();
 }
 function renderPv(){
@@ -807,6 +960,8 @@ function readForm(){
   d.year = $('#fYear').value.replace(/\D/g, '').slice(0, 4);
   d.prog = $('#fProg').value.trim();
   d.note = $('#fNote').value.trim();
+  const sv = $('#fSaga').value.trim();
+  d.saga = sv || (d.saga === '-' ? '-' : '');
 }
 function saveEd(){
   if (!ed.d) return;
@@ -818,6 +973,7 @@ function saveEd(){
     if (dup && !ed.dupOk) { ed.dupOk = true; edMsg(`Ya tienes «${dup.title}». Toca Guardar otra vez para agregarlo igual.`); return; }
     const it = norm({...d, cat: ed.cat, id: uid(), added: Date.now(), updated: Date.now()});
     items.push(it);
+    if (ed.back) ed.back = it.id;
     prefs.lastCat = ed.cat; prefs.lastSt = d.st; savePrefs();
     $('#ed').close();
     toast(`Agregado: ${it.title} · ${stLabel(it.st, it.cat)}`);
@@ -931,7 +1087,7 @@ async function fillCovers(){
       if (!cur.genres.length && best.r.genres.length) cur.genres = best.r.genres;
       if (!cur.year && best.r.year) cur.year = String(best.r.year);
       fill.found++;
-      save(); renderList();
+      save(); buildSagas(); renderList();
     }
     fill.done++;
     renderFill();
@@ -1006,7 +1162,7 @@ function toast(text, act, fn){
 
 /* ---------- eventos ---------- */
 let qT;
-$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value; renderList(); }, 120); });
+$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value; buildSagas(); renderList(); }, 120); });
 $('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; ui.q = ''; renderList(); } });
 $('#sort').value = ui.sort;
 $('#sort').addEventListener('change', e => { ui.sort = e.target.value; savePrefs(); renderList(); });
@@ -1015,6 +1171,7 @@ $('#cats').addEventListener('click', e => { const b = e.target.closest('[data-ca
 $('#sts').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { ui.st = b.dataset.st; renderSts(); renderGens(); renderList(); } });
 $('#gens').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { const g = b.dataset.g || null; ui.genre = ui.genre === g ? null : g; renderGens(); renderList(); } });
 $('#list').addEventListener('click', e => {
+  const sgc = e.target.closest('.card.sg'); if (sgc) return openSaga(sgc.dataset.sg);
   const c = e.target.closest('.card'); if (c) return openEdit(c.dataset.id);
   const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat);
 });
@@ -1044,7 +1201,7 @@ $('#loadIn').addEventListener('change', e => { const f = e.target.files[0]; if (
 document.querySelectorAll('dialog').forEach(d => {
   d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
 });
-$('#ed').addEventListener('close', () => { seq++; });
+$('#ed').addEventListener('close', () => { seq++; const b = ed.back; ed.back = null; if (b) setTimeout(() => openSaga(b), 0); });
 $('#edCat').addEventListener('click', e => {
   const b = e.target.closest('[data-ec]'); if (!b) return;
   ed.cat = b.dataset.ec; renderEdCat();
@@ -1084,6 +1241,44 @@ $('#fRate').addEventListener('click', e => { const b = e.target.closest('[data-n
 $('#edSave').addEventListener('click', saveEd);
 $('#edDel').addEventListener('click', delEd);
 $('#ed').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#edForm').hidden) { e.preventDefault(); saveEd(); } });
+$('#sgList').addEventListener('click', e => {
+  const o = e.target.closest('[data-open]');
+  if (o) { const id = o.dataset.open; $('#sg').close(); openEdit(id, id); return; }
+  const r = e.target.closest('[data-rm]');
+  if (r) {
+    const it = items.find(i => i.id === r.dataset.rm); if (!it) return;
+    const name = sagaNameOf(it);
+    it.saga = '-'; it.updated = Date.now();
+    const other = (sagas.get(sagaOf.get(it.id)) || {members:[]}).members.find(x => x.id !== it.id);
+    save(); render();
+    if (other && sagaOf.get(other.id)) { sgId = other.id; renderSaga(); } else $('#sg').close();
+    toast(`«${it.title}» ya no está en ${name}`);
+  }
+});
+$('#sgList').addEventListener('change', e => {
+  const sel = e.target.closest('[data-sid]'); if (!sel) return;
+  const it = items.find(i => i.id === sel.dataset.sid); if (!it) return;
+  it.st = sel.value; it.updated = Date.now();
+  save(); render(); renderSaga();
+});
+$('#sgRenBtn').addEventListener('click', () => {
+  const g = sagas.get(sagaOf.get(sgId)); if (!g) return;
+  $('#sgRen').hidden = !$('#sgRen').hidden; $('#sgName').value = g.name;
+  if (!$('#sgRen').hidden) $('#sgName').focus();
+});
+function renameSaga(){
+  const g = sagas.get(sagaOf.get(sgId)); if (!g) return;
+  const n = $('#sgName').value.trim(); if (!n) return;
+  g.members.forEach(x => { x.saga = n; x.updated = Date.now(); });
+  $('#sgRen').hidden = true; save(); render(); renderSaga();
+}
+$('#sgRenOk').addEventListener('click', renameSaga);
+$('#sgName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renameSaga(); } });
+$('#sgAdd').addEventListener('click', () => {
+  const g = sagas.get(sagaOf.get(sgId)); if (!g) return;
+  $('#sg').close();
+  openAdd(g.name, {cat: g.cat, saga: g.name, back: sgId});
+});
 $('#impCat').addEventListener('click', e => { const b = e.target.closest('[data-ic]'); if (b) { imp.cat = b.dataset.ic; renderImp(); } });
 $('#impSt').addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b) { imp.st = b.dataset.is; renderImp(); } });
 $('#impGo').addEventListener('click', runImport);
