@@ -304,6 +304,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .stsel.st-actual{color:var(--lav)}.stsel.st-pendiente{color:var(--peach)}.stsel.st-terminado{color:var(--mint)}
 .stsel option{color:var(--ink);background:var(--bg2)}
 .sgrm{font-size:13px;color:var(--mute)}.sgrm:hover{color:#ffb3c1}
+.sgl{display:flex;gap:14px;justify-content:flex-end}.sgdel{color:#d996aa}
 #sgRen{margin-top:14px}
 @media(max-width:600px){.sgrow{grid-template-columns:60px minmax(0,1fr)}.sgact{grid-column:1/-1;grid-template-columns:1fr auto;justify-items:stretch;align-items:center}}
 </style>
@@ -865,7 +866,7 @@ function renderSaga(){
   $('#sgList').innerHTML = m.map((x, k) => `<div class="sgrow">
     <button class="sgcv" data-open="${esc(x.id)}" aria-label="Editar ${esc(x.title)}">${cover(x)}</div><span class="sgnum">${k + 1}</span></button>
     <div class="sgtx"><button class="link sgtitle" data-open="${esc(x.id)}">${esc(x.title)}</button><small>${esc([x.year, x.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · '))}</small>${x.rating ? `<span class="stars-s">${'★'.repeat(x.rating)}<i>${'★'.repeat(5 - x.rating)}</i></span>` : ''}</div>
-    <div class="sgact"><select class="stsel st-${x.st}" data-sid="${esc(x.id)}" aria-label="Estado de ${esc(x.title)}">${ST.map(st => `<option value="${st}"${x.st === st ? ' selected' : ''}>${stLabel(st, x.cat)}</option>`).join('')}</select><button class="link sgrm" data-rm="${esc(x.id)}">Quitar de la saga</button></div>
+    <div class="sgact"><select class="stsel st-${x.st}" data-sid="${esc(x.id)}" aria-label="Estado de ${esc(x.title)}">${ST.map(st => `<option value="${st}"${x.st === st ? ' selected' : ''}>${stLabel(st, x.cat)}</option>`).join('')}</select><span class="sgl"><button class="link sgrm" data-rm="${esc(x.id)}">Quitar de la saga</button><button class="link sgrm sgdel" data-del="${esc(x.id)}">Borrar</button></span></div>
   </div>`).join('');
 }
 function relTime(t){
@@ -1163,7 +1164,6 @@ async function sequelsByName(it){
   const d = await getJSON(u);
   const pages = Object.values((d.query && d.query.pages) || {});
   const itemIsSequel = skey(own) !== skey(base);
-  const kw = /(sequel|prequel|follow-up|installment|instalment|entry in|film series|franchise|trilogy|spin-off|spinoff|reboot)/i;
   const baseRe = new RegExp('(^|[^a-z0-9])' + escRe(fold(base)) + '(?!\\s*:)(?![a-z0-9])', 'i');
   const out = [];
   pages.forEach(p => {
@@ -1178,7 +1178,10 @@ async function sequelsByName(it){
       if (!itemIsSequel || !ex.includes(fold(own))) return;
     } else {
       ex = ex.split(fold(t)).join(' ');
-      if (!baseRe.test(ex) || !kw.test(ex)) return;
+      const b = escRe(fold(base));
+      const direct = new RegExp('(sequel|prequel|follow-up|spin-off|spinoff)\\s+(to|of)\\s+(the\\s+)?((19|20)\\d\\d\\s+)?([a-z-]+\\s+){0,3}?' + b + '(?!\\s*:)(?![a-z0-9])', 'i');
+      const yearHit = it.year && new RegExp('\\b' + it.year + '\\b').test(ex) && baseRe.test(ex) && /(sequel|prequel|follow-up|spin-off|spinoff)/i.test(ex);
+      if (!direct.test(ex) && !yearHit) return;
     }
     out.push({q: pq, t, y, w: p.title});
   });
@@ -1200,7 +1203,8 @@ async function relLookup(it){
       if (!bySer.has(r.ser)) bySer.set(r.ser, {name: r.serT, films: new Map(), all: new Set()});
       const g = bySer.get(r.ser); g.all.add(r.q); if (r.film) g.films.set(r.q, r);
     });
-    cand = [...bySer.values()].filter(g => g.films.size >= 1 && g.all.size <= 14 && g.name && !/^Q\d+$/.test(g.name)).sort((a, b) => a.all.size - b.all.size)[0] || null;
+    const linked = new Set(rows.filter(r => r.kind === 'prev' || r.kind === 'next').map(r => r.q));
+    cand = [...bySer.values()].filter(g => g.films.size >= 1 && g.all.size <= 14 && g.name && !/^Q\d+$/.test(g.name) && ([...g.films.keys()].some(k => linked.has(k)) || g.all.size <= 8)).sort((a, b) => a.all.size - b.all.size)[0] || null;
     if (cand) {
       const name = it.saga || cand.name;
       if (!it.saga) it.saga = name;
@@ -1509,6 +1513,18 @@ $('#ed').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey 
 $('#sgList').addEventListener('click', e => {
   const o = e.target.closest('[data-open]');
   if (o) { const id = o.dataset.open; $('#sg').close(); openEdit(id, id); return; }
+  const dl = e.target.closest('[data-del]');
+  if (dl) {
+    const k = items.findIndex(i => i.id === dl.dataset.del); if (k < 0) return;
+    const others = (sagas.get(sagaOf.get(items[k].id)) || {members:[]}).members.filter(x => x.id !== items[k].id);
+    const [gone] = items.splice(k, 1);
+    if (gone.wd) { skipQ.add(gone.wd); saveSkip(); }
+    save(); render();
+    const next = others.find(x => sagaOf.get(x.id));
+    if (next) { sgId = next.id; renderSaga(); } else $('#sg').close();
+    toast(`Borrado: ${gone.title}`, 'Deshacer', () => { items.splice(Math.min(k, items.length), 0, gone); if (gone.wd) { skipQ.delete(gone.wd); saveSkip(); } save(); render(); if ($('#sg').open) renderSaga(); });
+    return;
+  }
   const r = e.target.closest('[data-rm]');
   if (r) {
     const it = items.find(i => i.id === r.dataset.rm); if (!it) return;
