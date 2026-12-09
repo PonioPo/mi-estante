@@ -196,6 +196,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .stars button.on{color:var(--pink)}
 .stars button:hover{background:var(--card)}
 .hint{display:block;font-size:13px;margin-top:6px}
+.lblrow{display:flex;align-items:flex-end;justify-content:space-between;gap:10px}.lblrow .btn{margin-bottom:6px}
 .frel{margin-top:4px}
 .relrow{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;padding:10px 12px;border-radius:12px;background:var(--card);margin-bottom:8px}
 .relrow small{display:block;color:var(--mute);font-size:12px}.relrow b{display:block;font-size:15px;line-height:1.3}
@@ -247,7 +248,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
         <span class="lbl">Géneros</span><div class="gedit" id="fGen"></div>
         <div class="row"><input id="fGenIn" class="in" placeholder="Agregar género…" list="allGen"><button class="btn" id="fGenAdd">Añadir</button></div>
         <datalist id="allGen"></datalist>
-        <label class="lbl" for="fSaga">Saga o colección</label>
+        <div class="lblrow"><label class="lbl" for="fSaga">Saga o colección</label><button class="btn sm" id="fGroup" hidden>Hacer grupo</button></div>
         <input id="fSaga" class="in" list="allSaga" placeholder="Se detecta sola · o escribe un nombre (ej. Kick-Ass)" autocomplete="off">
         <small class="muted hint" id="fSagaHint"></small>
         <datalist id="allSaga"></datalist>
@@ -305,7 +306,13 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
 .stsel option{color:var(--ink);background:var(--bg2)}
 .sgrm{font-size:13px;color:var(--mute)}.sgrm:hover{color:#ffb3c1}
 .sgl{display:flex;gap:14px;justify-content:flex-end}.sgdel{color:#d996aa}
-#sgRen{margin-top:14px}
+#sgRen,#sgPick{margin-top:14px}
+.pickl{display:grid;gap:6px;margin-top:8px}
+.pick{all:unset;cursor:pointer;display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:12px;background:var(--card)}
+.pick:hover,.pick:focus-visible{background:#33284a}
+.pick .cv{width:40px;border-radius:7px;flex:none}.pick .cv.noimg::before{font-size:16px}
+.pick b{display:block;font-size:14px}.pick small{color:var(--mute);font-size:12px}
+.sgsolo{color:var(--mute);font-size:14px;margin:4px 2px 0}
 @media(max-width:600px){.sgrow{grid-template-columns:60px minmax(0,1fr)}.sgact{grid-column:1/-1;grid-template-columns:1fr auto;justify-items:stretch;align-items:center}}
 </style>
 <dialog id="sg" aria-labelledby="sgT">
@@ -314,8 +321,9 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
     <div class="sgprog"><div class="bar"><i id="sgBar"></i></div><span id="sgProg"></span></div>
     <div id="sgList" class="sglist"></div>
     <div id="sgRen" class="row" hidden><input id="sgName" class="in" aria-label="Nombre de la saga"><button class="btn pri" id="sgRenOk">Guardar</button></div>
+    <div id="sgPick" hidden><label class="lbl" for="sgPickQ">¿Cuál de tu estante quieres meter a este grupo?</label><input id="sgPickQ" class="in" placeholder="Escribe el nombre…" autocomplete="off"><div id="sgPickL" class="pickl"></div></div>
   </div>
-  <div class="df"><button class="btn" id="sgRenBtn">Renombrar</button><span class="sp"></span><button class="btn pri" id="sgAdd">+ Agregar otra a esta saga</button></div>
+  <div class="df"><button class="btn" id="sgRenBtn">Renombrar</button><span class="sp"></span><button class="btn" id="sgPickBtn">Agregar de mi estante</button><button class="btn pri" id="sgAdd">+ Buscar y agregar</button></div>
 </dialog>
 
 <dialog id="imp" aria-labelledby="impT">
@@ -774,7 +782,7 @@ function buildSagas(){
   items.forEach(i => { if (!sagaKeys(i).length) return; const r = find(i.id); if (!groups.has(r)) groups.set(r, []); groups.get(r).push(i); });
   sagas = new Map(); sagaOf = new Map();
   groups.forEach((m, r) => {
-    if (m.length < 2) return;
+    if (m.length < 2 && !m.some(x => x.saga && x.saga !== '-')) return;
     m.sort(byYear);
     const man = m.map(x => x.saga).filter(x => x && x !== '-');
     sagas.set(r, {key: r, cat: m[0].cat, members: m, name: man[0] || sagaBase(m[0].title) || m[0].title});
@@ -801,7 +809,7 @@ function unitsOf(list){
   const out = [], seen = new Set();
   list.forEach(i => {
     const k = sagaOf.get(i.id);
-    if (!k) out.push({i});
+    if (!k || sagas.get(k).members.length < 2) out.push({i});
     else if (!seen.has(k)) { seen.add(k); out.push({g: sagas.get(k)}); }
   });
   out.forEach(u => {
@@ -860,14 +868,21 @@ function renderSaga(){
   if (!g) { if ($('#sg').open) $('#sg').close(); return; }
   const m = g.members, done = m.filter(x => x.st === 'terminado').length;
   $('#sgT').textContent = g.name;
-  $('#sgSub').textContent = `Saga · ${m.length} ${UNIT[g.cat]}`;
+  $('#sgSub').textContent = `Saga · ${m.length} ${m.length === 1 ? catOf(g.cat).one.toLowerCase() : UNIT[g.cat]}`;
   $('#sgBar').style.width = (done / m.length * 100) + '%';
   $('#sgProg').textContent = `${done} de ${m.length} ${done === 1 ? 'terminada' : 'terminadas'}`;
+  if ($('#sgPick') && !$('#sgPick').hidden) renderPick();
   $('#sgList').innerHTML = m.map((x, k) => `<div class="sgrow">
     <button class="sgcv" data-open="${esc(x.id)}" aria-label="Editar ${esc(x.title)}">${cover(x)}</div><span class="sgnum">${k + 1}</span></button>
     <div class="sgtx"><button class="link sgtitle" data-open="${esc(x.id)}">${esc(x.title)}</button><small>${esc([x.year, x.genres.slice(0, 3).join(' · ')].filter(Boolean).join(' · '))}</small>${x.rating ? `<span class="stars-s">${'★'.repeat(x.rating)}<i>${'★'.repeat(5 - x.rating)}</i></span>` : ''}</div>
     <div class="sgact"><select class="stsel st-${x.st}" data-sid="${esc(x.id)}" aria-label="Estado de ${esc(x.title)}">${ST.map(st => `<option value="${st}"${x.st === st ? ' selected' : ''}>${stLabel(st, x.cat)}</option>`).join('')}</select><span class="sgl"><button class="link sgrm" data-rm="${esc(x.id)}">Quitar de la saga</button><button class="link sgrm sgdel" data-del="${esc(x.id)}">Borrar</button></span></div>
-  </div>`).join('');
+  </div>`).join('') + (m.length === 1 ? `<p class="sgsolo">Este grupo tiene una sola película. Agrega las demás con los botones de abajo; se ordenan solas por año.</p>` : '');
+}
+function renderPick(){
+  const g = sagas.get(sagaOf.get(sgId)); if (!g) return;
+  const words = fold($('#sgPickQ').value).split(/\s+/).filter(Boolean);
+  const list = items.filter(x => x.cat === g.cat && sagaOf.get(x.id) !== g.key && (!words.length || words.every(w => fold(x.title + ' ' + x.alt).includes(w)))).sort(SORTS.az).slice(0, 8);
+  $('#sgPickL').innerHTML = list.length ? list.map(x => `<button class="pick" data-pick="${esc(x.id)}">${cover(x)}</div><span><b>${esc(x.title)}</b><small>${esc([x.year, stLabel(x.st, x.cat)].filter(Boolean).join(' · '))}</small></span></button>`).join('') : '<p class="muted" style="margin:4px 0">No encontré nada con ese nombre en tu estante. Usa «Buscar y agregar».</p>';
 }
 function relTime(t){
   if (!t) return 'nunca';
@@ -927,7 +942,9 @@ function showForm(){
   $('#fTitle').value = d.title; $('#fYear').value = d.year || ''; $('#fProg').value = d.prog || ''; $('#fNote').value = d.note || '';
   $('#fSaga').value = d.saga && d.saga !== '-' ? d.saga : '';
   const g = ed.mode === 'edit' ? sagas.get(sagaOf.get(ed.id)) : null;
-  $('#fSagaHint').textContent = g ? `Está en la saga «${g.name}» con ${g.members.length - 1} más.` : d.saga === '-' ? 'Separada de sagas. Escribe un nombre para agruparla.' : 'Si le pones el mismo nombre de saga que a otra, se juntan.';
+  $('#fGroup').hidden = ed.mode !== 'edit';
+  $('#fGroup').textContent = g && g.members.length > 1 ? 'Ver su grupo' : 'Hacer grupo';
+  $('#fSagaHint').textContent = g && g.members.length > 1 ? `Está en la saga «${g.name}» con ${g.members.length - 1} más.` : d.saga === '-' ? 'Separada de sagas. Escribe un nombre para agruparla.' : 'Si le pones el mismo nombre de saga que a otra, se juntan.';
   renderPv(); renderFSt(); renderFGen(); renderFRate(); renderFRel();
 }
 function renderFRel(){
@@ -1496,6 +1513,16 @@ $('#fGenAdd').addEventListener('click', addGenre);
 $('#fGenIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addGenre(); } });
 $('#fRate').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { const n = +b.dataset.n; ed.d.rating = ed.d.rating === n ? 0 : n; renderFRate(); } });
 $('#edSave').addEventListener('click', saveEd);
+$('#fGroup').addEventListener('click', () => {
+  const k = items.findIndex(x => x.id === ed.id); if (k < 0) return;
+  readForm();
+  const it = items[k] = norm({...items[k], ...ed.d, cat: ed.cat, wd: items[k].wd, rel: items[k].rel, relAt: items[k].relAt, updated: Date.now()});
+  const g0 = sagas.get(sagaOf.get(it.id));
+  if (!(g0 && g0.members.length > 1) && (!it.saga || it.saga === '-')) it.saga = sagaBase(it.title) || it.title;
+  save(); render();
+  ed.back = null; $('#ed').close();
+  openSaga(it.id);
+});
 $('#fRel').addEventListener('click', e => {
   const o = e.target.closest('[data-relopen]');
   if (o) { const id = o.dataset.relopen; $('#ed').close(); openEdit(id); return; }
@@ -1555,6 +1582,22 @@ function renameSaga(){
 }
 $('#sgRenOk').addEventListener('click', renameSaga);
 $('#sgName').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); renameSaga(); } });
+$('#sgPickBtn').addEventListener('click', () => {
+  $('#sgPick').hidden = !$('#sgPick').hidden;
+  if (!$('#sgPick').hidden) { $('#sgPickQ').value = ''; renderPick(); $('#sgPickQ').focus(); $('#sgPick').scrollIntoView({block:'nearest'}); }
+});
+$('#sgPickQ').addEventListener('input', renderPick);
+$('#sgPickL').addEventListener('click', e => {
+  const b = e.target.closest('[data-pick]'); if (!b) return;
+  const g = sagas.get(sagaOf.get(sgId)); const x = items.find(i => i.id === b.dataset.pick);
+  if (!g || !x) return;
+  g.members.forEach(m => { if (!m.saga || m.saga === '-') m.saga = g.name; });
+  x.saga = g.name; x.updated = Date.now();
+  $('#sgPick').hidden = true;
+  save(); render(); renderSaga();
+  toast(`«${x.title}» ahora está en ${g.name}`);
+});
+$('#sg').addEventListener('close', () => { $('#sgPick').hidden = true; });
 $('#sgAdd').addEventListener('click', () => {
   const g = sagas.get(sagaOf.get(sgId)); if (!g) return;
   $('#sg').close();
