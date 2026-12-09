@@ -396,6 +396,7 @@ function norm(o){
     wd: /^Q\d+$/.test(o.wd || '') ? o.wd : '',
     rel: Array.isArray(o.rel) ? o.rel.filter(r => r && /^Q\d+$/.test(r.q || '')).slice(0, 12).map(r => ({q: r.q, t: String(r.t || '').slice(0, 200), y: String(r.y || '').slice(0, 4), type: r.type === 'serie' ? 'serie' : 'pelicula', kind: RELP.includes(r.kind) ? r.kind : 'saga', w: String(r.w || '').slice(0, 200)})) : [],
     relAt: +o.relAt || 0,
+    relV: +o.relV || 0,
     note: String(o.note || '').slice(0, 3000),
     added: +o.added || Date.now(),
     updated: +o.updated || Date.now()
@@ -1151,17 +1152,46 @@ async function wdResolve(it){
   return best && best.score >= .6 ? best.r.wd : '';
 }
 function findExisting(r, cat){
-  return items.find(x => x.wd === r.q) || items.find(x => x.cat === cat && (sim(x.title, r.t) >= .95 || (r.w && sim(x.alt || x.title, stripParen(r.w)) >= .95)) && (!x.year || !r.y || Math.abs(+x.year - +r.y) <= 1));
+  return (r.q && items.find(x => x.wd === r.q)) || items.find(x => x.cat === cat && (sim(x.title, r.t) >= .95 || (r.w && sim(x.alt || x.title, stripParen(r.w)) >= .95)) && (!x.year || !r.y || Math.abs(+x.year - +r.y) <= 1));
+}
+const escRe = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+async function sequelsByName(it){
+  const own = it.alt || it.title;
+  const base = sagaBase(own);
+  if (skey(base).length < 3) return [];
+  const u = 'https://en.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=20&prop=pageprops|description|extracts&ppprop=wikibase_item&exintro=1&explaintext=1&exlimit=20&gsrsearch=' + encodeURIComponent(`intitle:"${base}" film`);
+  const d = await getJSON(u);
+  const pages = Object.values((d.query && d.query.pages) || {});
+  const itemIsSequel = skey(own) !== skey(base);
+  const kw = /(sequel|prequel|follow-up|installment|instalment|entry in|film series|franchise|trilogy|spin-off|spinoff|reboot)/i;
+  const baseRe = new RegExp('(^|[^a-z0-9])' + escRe(fold(base)) + '(?!\\s*:)(?![a-z0-9])', 'i');
+  const out = [];
+  pages.forEach(p => {
+    const t = stripParen(p.title), desc = p.description || '';
+    const pq = (p.pageprops && p.pageprops.wikibase_item) || '';
+    if (skey(sagaBase(t)) !== skey(base) || skey(t) === skey(own)) return;
+    if (!/\bfilm\b/i.test(desc) || /(video game|soundtrack|comic|novel|album|song|episode|television|tv series|character|book)/i.test(desc)) return;
+    if (pq && it.wd && pq === it.wd) return;
+    const y = (desc.match(/\b(?:19|20)\d\d\b/) || p.title.match(/\b(?:19|20)\d\d\b/) || [''])[0];
+    let ex = fold(p.extract || '');
+    if (skey(t) === skey(base)) {
+      if (!itemIsSequel || !ex.includes(fold(own))) return;
+    } else {
+      ex = ex.split(fold(t)).join(' ');
+      if (!baseRe.test(ex) || !kw.test(ex)) return;
+    }
+    out.push({q: pq, t, y, w: p.title});
+  });
+  return out;
 }
 async function relLookup(it){
   const out = {added: [], saga: ''};
-  it.relAt = Date.now();
+  it.relAt = Date.now(); it.relV = REL_V;
   let q;
   try { q = await wdResolve(it); } catch (e) { it.relAt = 0; throw e; }
-  if (!q) return out;
-  it.wd = q;
-  let rows;
-  try { rows = await wdInfo(q); } catch (e) { it.relAt = 0; throw e; }
+  if (q) it.wd = q;
+  let rows = [];
+  if (q) { try { rows = await wdInfo(q); } catch (e) { it.relAt = 0; throw e; } }
   const thisYear = new Date().getFullYear();
   let cand = null;
   if (it.cat === 'pelicula' && it.saga !== '-') {
@@ -1179,9 +1209,25 @@ async function relLookup(it){
         const ex = findExisting(r, 'pelicula');
         if (ex) { if (!ex.saga) ex.saga = name; if (!ex.wd) ex.wd = r.q; continue; }
         if (skipQ.has(r.q) || !r.y || +r.y > thisYear + 1) continue;
-        const n = norm({id: uid(), title: r.t, alt: r.w && fold(stripParen(r.w)) !== fold(r.t) ? stripParen(r.w) : '', year: r.y, cat: 'pelicula', st: 'pendiente', saga: name, wd: r.q, relAt: Date.now(), added: Date.now(), updated: Date.now()});
+        const n = norm({id: uid(), title: r.t, alt: r.w && fold(stripParen(r.w)) !== fold(r.t) ? stripParen(r.w) : '', year: r.y, cat: 'pelicula', st: 'pendiente', saga: name, wd: r.q, relAt: Date.now(), relV: REL_V, added: Date.now(), updated: Date.now()});
         items.push(n); out.added.push(n);
       }
+    }
+  }
+  if (it.cat === 'pelicula' && it.saga !== '-' && !cand) {
+    let sib = [];
+    try { sib = await sequelsByName(it); } catch (e) { console.warn(e); }
+    if (sib.length && sib.length <= 6) {
+      const name = it.saga || sagaBase(it.title) || it.title;
+      if (!it.saga) it.saga = name;
+      out.saga = name;
+      sib.forEach(r => {
+        const ex = findExisting(r, 'pelicula');
+        if (ex) { if (!ex.saga) ex.saga = name; if (!ex.wd && r.q) ex.wd = r.q; return; }
+        if ((r.q && skipQ.has(r.q)) || !r.y || +r.y > thisYear + 1) return;
+        const n = norm({id: uid(), title: r.t, year: r.y, cat: 'pelicula', st: 'pendiente', saga: name, wd: r.q, relAt: Date.now(), relV: REL_V, added: Date.now(), updated: Date.now()});
+        items.push(n); out.added.push(n);
+      });
     }
   }
   const best = new Map();
@@ -1203,7 +1249,8 @@ function relText(r, cat){ return `${RELK[r.kind]} «${r.t}»${r.type !== cat ? (
 
 let relQ = [], relRun = false, relResult = null;
 let relStat = {bulk:false, done:0, total:0, added:[], sagas:new Set(), now:''};
-const needsRel = i => (i.cat === 'pelicula' || i.cat === 'serie') && !i.relAt;
+const REL_V = 2;
+const needsRel = i => (i.cat === 'pelicula' || i.cat === 'serie') && (!i.relAt || (i.cat === 'pelicula' && (i.relV || 1) < REL_V && !i.saga));
 function queueRel(ids, bulk){
   const fresh = ids.filter(id => !relQ.includes(id));
   if (!fresh.length) return;
