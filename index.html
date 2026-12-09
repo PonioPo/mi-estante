@@ -1,0 +1,1112 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mi Estante</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600;700&family=Nunito+Sans:opsz,wght@6..12,400;6..12,600;6..12,700;6..12,800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: acogedor, de colección personal
+   IDEA: un estante de portadas ordenado en repisas (categoría y estado)
+   PICTURE: la cuadrícula de portadas es la imagen
+   COLOUR/TYPE: noche violeta + lavanda pastel; Outfit + Nunito Sans
+   LAYOUT: búsqueda arriba, pestañas, filtros, repisas */
+:root{color-scheme:dark;--bg:#17121f;--bg2:#1e1729;--card:#271f35;--line:#382c4b;--ink:#efe9f8;--mute:#a99cbf;--lav:#c8b6ff;--lav2:#a58ff0;--pink:#f3bcd9;--mint:#a9e5cc;--peach:#f5d2a6;--r:14px}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.5 "Nunito Sans",system-ui,"Segoe UI",sans-serif;overflow-x:clip;min-height:100vh}
+h1,h2,h3{font-family:Outfit,"Segoe UI",sans-serif;line-height:1.1;margin:0;font-weight:600}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:2px solid var(--lav);outline-offset:2px}
+.wrap{max-width:1320px;margin:0 auto;padding-inline:max(4vw,14px)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-weight:700;white-space:nowrap;transition:border-color .15s,background .15s}
+.btn:hover{border-color:var(--lav2)}
+.pri{background:var(--lav);color:#1d1530;border-color:var(--lav)}
+.pri:hover{background:#d8cbff}
+.link{all:unset;cursor:pointer;color:var(--lav);font-weight:700}
+.link:focus-visible{outline:2px solid var(--lav)}
+.muted{color:var(--mute)}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+<style>
+.top{background:#211932;border-bottom:1px solid var(--line);position:sticky;top:0;z-index:5}
+.top .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:12px 14px;padding-block:14px}
+.brand{display:flex;align-items:center;gap:10px;margin-inline-end:auto}
+.brand h1{font-size:25px;color:var(--lav);letter-spacing:-.01em}
+.search{flex:1 1 100%;order:3;display:flex;align-items:center;gap:10px;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:0 8px 0 16px;min-height:48px}
+.search:focus-within{border-color:var(--lav)}
+.search input{flex:1;background:none;border:0;outline:0;font-size:16px;min-height:46px}
+.search input::-webkit-search-cancel-button{filter:invert(.7)}
+.search kbd{font:600 12px "Nunito Sans";color:var(--mute);border:1px solid var(--line);border-radius:6px;padding:2px 7px}
+.acts{display:flex;gap:8px;flex-wrap:wrap}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--mint);flex:none}
+.dot.warn{background:var(--peach)}.dot.bad{background:#ff9fb2}
+@media(min-width:960px){.search{order:0;flex:0 1 480px}}
+@media(max-width:600px){.top{position:static}.search kbd,.hide-s{display:none}.acts .btn{padding:0 14px}}
+</style>
+<div class="wrap">
+  <div class="brand">
+    <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><rect x="3" y="7" width="8" height="22" rx="2" fill="#c8b6ff"/><rect x="13" y="4" width="8" height="25" rx="2" fill="#f3bcd9"/><rect x="23" y="10" width="8" height="19" rx="2" fill="#a9e5cc" transform="rotate(8 27 20)"/><rect x="1" y="29" width="32" height="3" rx="1.5" fill="#5b4a7d"/></svg>
+    <h1>Mi Estante</h1>
+  </div>
+  <label class="search"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#a99cbf" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="q" type="search" placeholder="Buscar por nombre o género…" autocomplete="off" aria-label="Buscar"><kbd>/</kbd></label>
+  <div class="acts">
+    <button class="btn pri" data-act="add">+ Agregar</button>
+    <button class="btn" data-act="import"><span>Importar<span class="hide-s"> lista</span></span></button>
+    <button class="btn" id="bData"><span class="dot"></span>Copia</button>
+  </div>
+</div>
+</header>
+
+<style>
+.tabs{display:flex;gap:6px;overflow-x:auto;padding-block:18px 4px;scrollbar-width:none}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:none;min-height:46px;padding:0 18px;border-radius:12px;border:0;background:transparent;color:var(--mute);font:600 17px Outfit,sans-serif}
+.tab b{font:700 13px "Nunito Sans",sans-serif;opacity:.75;margin-inline-start:7px}
+.tab:hover{color:var(--ink)}
+.tab[aria-pressed=true]{background:var(--lav);color:#1d1530}
+.fbar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;justify-content:space-between;padding-block:12px 4px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.chip{flex:none;min-height:38px;padding:0 14px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--mute);font-weight:700;font-size:14px}
+.chip span{opacity:.65;font-weight:600;margin-inline-start:3px}
+.chip:hover{color:var(--ink)}
+.chip[aria-pressed=true]{border-color:var(--lav);color:var(--ink);background:#30254a}
+.sort{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:14px;font-weight:700}
+.sort select{min-height:38px;border-radius:10px;border:1px solid var(--line);background:var(--card);padding:0 10px;font-size:15px}
+.gens{padding-block:8px 2px}
+.seg-st{display:inline-flex;gap:4px;padding:4px;border-radius:16px;background:#211932;border:1px solid var(--line);max-width:100%;overflow-x:auto;scrollbar-width:none}
+.seg-st::-webkit-scrollbar{display:none}
+.stb{flex:none;display:inline-flex;align-items:center;gap:8px;min-height:42px;padding:0 14px;border-radius:12px;border:0;background:transparent;color:var(--mute);font:600 15px Outfit,"Segoe UI",sans-serif;transition:background .15s,color .15s}
+.stb:hover{color:var(--ink);background:#2c2342}
+.stb .d{width:10px;height:10px;border-radius:50%;background:var(--ink);opacity:.5}
+.stb[data-st=actual] .d{background:var(--lav);opacity:1}.stb[data-st=pendiente] .d{background:var(--peach);opacity:1}.stb[data-st=terminado] .d{background:var(--mint);opacity:1}
+.stb .n{font:700 12px "Nunito Sans",sans-serif;padding:2px 8px;border-radius:999px;background:#ffffff14}
+.stb[aria-pressed=true]{color:#1d1530;background:var(--ink)}
+.stb[aria-pressed=true][data-st=actual]{background:var(--lav)}.stb[aria-pressed=true][data-st=pendiente]{background:var(--peach)}.stb[aria-pressed=true][data-st=terminado]{background:var(--mint)}
+.stb[aria-pressed=true] .d{background:#1d1530;opacity:.6}
+.stb[aria-pressed=true] .n{background:#1d153022}
+.glbl{flex:none;font-size:13px;font-weight:800;color:var(--mute);margin-inline-end:4px}
+.gens .chip{min-height:34px;font-size:13px}
+@media(max-width:600px){.gens{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.fbar .chips{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}}
+</style>
+<nav class="wrap tabs" id="cats" aria-label="Categorías"></nav>
+<div class="wrap fbar">
+  <div class="seg-st" id="sts" role="group" aria-label="Estado"></div>
+  <label class="sort">Ordenar
+    <select id="sort">
+      <option value="reciente">Últimos cambios</option>
+      <option value="agregado">Agregados</option>
+      <option value="az">A – Z</option>
+      <option value="anio">Año</option>
+      <option value="nota">Calificación</option>
+    </select>
+  </label>
+</div>
+<div class="wrap"><div class="chips gens" id="gens" aria-label="Géneros"></div></div>
+
+<style>
+main{padding-bottom:80px}
+.shelf{margin-top:30px}
+.shelf h2{font-size:23px;display:flex;flex-wrap:wrap;align-items:baseline;gap:6px 12px;padding-bottom:10px;border-bottom:2px solid #2c2340}
+.shelf h2 small{font:700 14px "Nunito Sans",sans-serif;color:var(--mute)}
+.shelf h2 .link{margin-inline-start:auto;font:700 14px "Nunito Sans",sans-serif}
+.count{color:var(--mute);font-weight:700;font-size:14px;margin:22px 0 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(152px,1fr));gap:24px 18px;margin-top:16px}
+@media(max-width:600px){.grid{grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:18px 10px}}
+.card{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:9px;border-radius:var(--r)}
+.card:focus-visible{outline:2px solid var(--lav);outline-offset:4px}
+.cv{position:relative;aspect-ratio:2/3;border-radius:var(--r);overflow:hidden;background:var(--card);box-shadow:0 10px 22px -12px #000;transition:transform .18s}
+.card:hover .cv{transform:translateY(-4px)}
+.cv img{width:100%;height:100%;object-fit:cover;display:block}
+.cv.noimg{display:grid;place-items:center;background:#2c2342}
+.cv.noimg::before{content:attr(data-i);font:700 46px Outfit,sans-serif;color:var(--lav2)}
+.badge{position:absolute;left:7px;top:7px;font-size:12px;font-weight:800;padding:3px 9px;border-radius:999px;background:#140f1be0}
+.b-actual{color:var(--lav)}.b-pendiente{color:var(--peach)}.b-terminado{color:var(--mint)}
+.ct b{font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ct small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
+.ct .tg{color:#c9bde0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.stars-s{display:block;color:var(--pink);font-size:12px;letter-spacing:1px;margin-top:2px}
+.stars-s i{font-style:normal;color:#4a3d60}
+.more{margin-top:18px}
+.empty{text-align:center;padding:60px 16px;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:26px;margin-bottom:8px}
+.empty .btn{margin:14px 4px 0}
+.hello{display:grid;justify-items:center;text-align:center;padding:36px 12px 20px;max-width:620px;margin:0 auto}
+.hello svg{width:min(440px,100%);height:auto}
+.hello h2{font-size:clamp(28px,4vw,40px);margin:18px 0 10px;text-wrap:balance}
+.hello p{color:var(--mute);margin:0 0 6px;font-size:17px;text-wrap:pretty}
+.hello .row{display:flex;flex-wrap:wrap;gap:10px;justify-content:center;margin:18px 0 14px}
+</style>
+<style>
+.fillbox{display:flex;flex-wrap:wrap;align-items:center;gap:8px 16px;margin-top:18px;padding:12px 12px 12px 18px;border-radius:16px;background:#2a2140;border:1px solid var(--line)}
+.fillbox .bar{flex:1 1 180px;margin:0;height:8px}
+.fillbox .now{flex:1 1 160px;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.fillbox .x{margin-inline-start:auto}
+</style>
+<div class="wrap"><div id="fill" hidden aria-live="polite"></div></div>
+<main class="wrap" id="list" aria-live="polite"></main>
+
+<style>
+dialog{border:0;padding:0;background:var(--bg2);color:var(--ink);border-radius:20px;width:min(880px,94vw);max-height:92vh;box-shadow:0 30px 80px -20px #000;overflow:hidden}
+dialog[open]{display:flex;flex-direction:column}
+dialog::backdrop{background:#0a070fcc}
+.dh{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:16px 22px;border-bottom:1px solid var(--line)}
+.dh h2{font-size:22px}
+.x{width:44px;height:44px;border-radius:50%;border:0;background:transparent;font-size:26px;color:var(--mute)}
+.x:hover{background:var(--card);color:var(--ink)}
+.db{padding:18px 22px 22px;overflow:auto;flex:1}
+.df{display:flex;gap:8px;flex-wrap:wrap;align-items:center;padding:14px 22px;border-top:1px solid var(--line)}
+.df .sp{flex:1}
+.in{width:100%;min-height:46px;padding:9px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);font-size:16px}
+.in:focus{border-color:var(--lav);outline:0}
+textarea.in{min-height:92px;resize:vertical;line-height:1.45}
+.lbl{display:block;font-size:13px;font-weight:800;color:var(--mute);margin:16px 0 7px}
+.row{display:flex;gap:8px;align-items:center}
+.row .in{flex:1}
+.seg{display:flex;flex-wrap:wrap;gap:6px}
+.res{display:grid;grid-template-columns:repeat(auto-fill,minmax(118px,1fr));gap:16px 12px;margin-top:12px}
+.ri{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:6px;border-radius:12px;padding:6px;margin:-6px}
+.ri:hover,.ri:focus-visible{background:var(--card)}
+.ri b{font-size:14px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ri small{color:var(--mute);font-size:12px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.ri .cv{border-radius:10px}
+.sk{aspect-ratio:2/3;border-radius:10px;background:var(--card);animation:pulse 1.2s ease-in-out infinite alternate}
+@keyframes pulse{to{opacity:.45}}
+.resbox{margin-top:14px}
+.form{display:grid;grid-template-columns:210px minmax(0,1fr);gap:24px;margin-top:18px;padding-top:18px;border-top:1px solid var(--line)}
+.pv .cv{width:100%}
+.imgacts{display:grid;gap:7px;margin-top:12px}
+.imgacts .btn{min-height:40px;font-size:14px;padding:0 12px;width:100%}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 110px;gap:12px}
+.gedit{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+.gchip{display:inline-flex;align-items:center;gap:2px;padding:4px 4px 4px 12px;border-radius:999px;background:#30254a;font-size:14px;font-weight:700}
+.gchip button{border:0;background:none;color:var(--mute);width:28px;height:28px;border-radius:50%;font-size:17px;line-height:1}
+.gchip button:hover{color:var(--ink);background:#3e3160}
+.stars{display:flex;gap:2px}
+.stars button{border:0;background:none;font-size:28px;color:#4a3d60;width:44px;height:44px;border-radius:10px}
+.stars button.on{color:var(--pink)}
+.stars button:hover{background:var(--card)}
+.msg{color:var(--peach);font-weight:700;font-size:14px;min-height:0;margin:0}
+.msg:empty{display:none}
+.danger{color:#ffb3c1;background:transparent;border-color:#5a3245}
+.danger:hover{border-color:#ff9fb2}
+.nores{padding:18px;border:1px dashed var(--line);border-radius:14px;color:var(--mute);margin-top:12px}
+.nores .btn{margin-top:10px}
+@media(max-width:640px){
+  dialog{width:100vw;max-width:100vw;height:100dvh;max-height:100dvh;border-radius:0}
+  .form{grid-template-columns:1fr}
+  .pv{display:grid;grid-template-columns:120px minmax(0,1fr);gap:14px;align-items:start}
+  .imgacts{margin-top:0}
+  .two{grid-template-columns:minmax(0,1fr) 90px}
+  #ed .df [data-close]{display:none}
+}
+</style>
+<dialog id="ed" aria-labelledby="edT">
+  <div class="dh"><h2 id="edT">Agregar</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="db">
+    <div class="seg" id="edCat" aria-label="Categoría"></div>
+    <div id="edSearch">
+      <label class="lbl" for="edQ">Nombre</label>
+      <div class="row"><input id="edQ" class="in" placeholder="Ej. Frieren, Breaking Bad, Interestelar…" autocomplete="off"><button class="btn pri" id="edGo">Buscar</button></div>
+    </div>
+    <div id="edRes" class="resbox"></div>
+    <div id="edForm" class="form" hidden>
+      <div class="pv">
+        <div class="cv" id="edImg"></div>
+        <div class="imgacts">
+          <button class="btn" id="edOther">Otras portadas</button>
+          <button class="btn" id="edWiki">Buscar en Wikipedia</button>
+          <button class="btn" id="edUrl">Pegar enlace</button>
+          <label class="btn" tabindex="0">Subir de mi PC<input type="file" accept="image/*" id="edFile" hidden></label>
+          <div id="urlRow" class="row" hidden><input id="urlIn" class="in" placeholder="https://…"><button class="btn" id="urlOk">Usar</button></div>
+          <small class="muted">También puedes pegar una imagen con Ctrl+V.</small>
+        </div>
+      </div>
+      <div>
+        <div class="two">
+          <div><label class="lbl" for="fTitle">Título</label><input id="fTitle" class="in"></div>
+          <div><label class="lbl" for="fYear">Año</label><input id="fYear" class="in" inputmode="numeric" maxlength="4"></div>
+        </div>
+        <span class="lbl">Estado</span><div class="seg" id="fSt"></div>
+        <span class="lbl">Géneros</span><div class="gedit" id="fGen"></div>
+        <div class="row"><input id="fGenIn" class="in" placeholder="Agregar género…" list="allGen"><button class="btn" id="fGenAdd">Añadir</button></div>
+        <datalist id="allGen"></datalist>
+        <span class="lbl">Calificación</span><div class="stars" id="fRate"></div>
+        <label class="lbl" for="fProg">Progreso</label><input id="fProg" class="in" placeholder="Ej. Temporada 2, cap. 5 · Tomo 12">
+        <label class="lbl" for="fNote">Notas</label><textarea id="fNote" class="in" placeholder="Lo que quieras recordar"></textarea>
+      </div>
+    </div>
+  </div>
+  <div class="df">
+    <button class="btn danger" id="edDel" hidden>Eliminar</button>
+    <p class="msg" id="edMsg"></p>
+    <span class="sp"></span>
+    <button class="btn" data-close>Cancelar</button>
+    <button class="btn pri" id="edSave" hidden>Guardar</button>
+  </div>
+</dialog>
+
+<style>
+.bar{height:10px;border-radius:99px;background:var(--card);overflow:hidden;margin:10px 0 6px}
+.bar i{display:block;height:100%;width:0;background:var(--lav);transition:width .3s}
+.sum{margin-top:14px;padding:14px 16px;border-radius:14px;background:var(--card)}
+.sum ul{margin:6px 0 0;padding-inline-start:20px;color:var(--mute)}
+.box{padding:16px 18px;border:1px solid var(--line);border-radius:16px;margin-top:12px}
+.box h3{font-size:18px;margin-bottom:4px}
+.box p{margin:0 0 10px;color:var(--mute);font-size:15px}
+.ok{color:var(--mint);font-weight:800}.warn{color:var(--peach);font-weight:800}
+</style>
+<dialog id="imp" aria-labelledby="impT">
+  <div class="dh"><h2 id="impT">Importar mi lista</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="db">
+    <p class="muted" style="margin:0">Pega tus títulos, uno por línea (puedes copiarlos tal cual de tu Discord). Busco la portada y los géneros de cada uno.</p>
+    <span class="lbl">¿Qué son?</span><div class="seg" id="impCat"></div>
+    <span class="lbl">¿En qué estado?</span><div class="seg" id="impSt"></div>
+    <label class="lbl" for="impTx">Títulos</label>
+    <textarea id="impTx" class="in" style="min-height:190px" placeholder="Frieren&#10;Chainsaw Man&#10;Kimetsu no Yaiba&#10;…"></textarea>
+    <div id="impProg" hidden><div class="bar"><i id="impBar"></i></div><p class="muted" id="impNow" style="margin:0"></p></div>
+    <div id="impSum"></div>
+  </div>
+  <div class="df"><span class="sp"></span><button class="btn" data-close>Cerrar</button><button class="btn pri" id="impGo">Importar</button></div>
+</dialog>
+
+<dialog id="dat" aria-labelledby="datT">
+  <div class="dh"><h2 id="datT">Tus datos a salvo</h2><button class="x" data-close aria-label="Cerrar">×</button></div>
+  <div class="db" id="datBody"></div>
+  <div class="df"><span class="sp"></span><button class="btn" data-close>Listo</button></div>
+</dialog>
+<input type="file" id="loadIn" accept=".json,application/json" hidden>
+
+<style>
+#toast{position:fixed;inset:auto 0 24px 0;margin:0 auto;width:max-content;max-width:min(92vw,560px);border:1px solid var(--line);background:#2f2547;color:var(--ink);padding:12px 18px;border-radius:14px;box-shadow:0 14px 40px -10px #000;display:none;gap:16px;align-items:center;font-weight:700}
+#toast.on{display:flex}
+#toast:popover-open{display:flex}
+</style>
+<div id="toast" popover="manual" role="status"></div>
+
+<script>
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const fold = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const initial = t => (String(t || '').trim()[0] || '?').toUpperCase();
+
+const CATS = [
+  {k:'serie', n:'Series', one:'Serie'},
+  {k:'pelicula', n:'Películas', one:'Película'},
+  {k:'anime', n:'Anime', one:'Anime'},
+  {k:'libro', n:'Libros', one:'Libro'},
+  {k:'manga', n:'Mangas', one:'Manga'}
+];
+const catOf = k => CATS.find(c => c.k === k) || CATS[0];
+const ST = ['actual', 'pendiente', 'terminado'];
+const READ = c => c === 'libro' || c === 'manga';
+function stLabel(s, c){
+  if (s === 'terminado') return 'Terminado';
+  if (s === 'actual') return c == null ? 'Viendo / leyendo' : READ(c) ? 'Leyendo' : 'Viendo';
+  return c == null ? 'Quiero ver / leer' : READ(c) ? 'Quiero leer' : 'Quiero ver';
+}
+
+/* ---------- estado ---------- */
+let items = [];
+let meta = {changed: 0, lastBackup: 0};
+let ui = {cat:'todo', st:'todos', genre:null, q:'', sort:'reciente'};
+let prefs = {lastCat:'anime', lastSt:'pendiente'};
+let loaded = false;
+try { const p = JSON.parse(localStorage.getItem('mi-estante:prefs') || '{}'); prefs = {...prefs, ...p}; if (p.cat) ui.cat = p.cat; if (p.sort) ui.sort = p.sort; } catch (e) {}
+function savePrefs(){ try { localStorage.setItem('mi-estante:prefs', JSON.stringify({...prefs, cat: ui.cat, sort: ui.sort})); } catch (e) {} }
+
+function norm(o){
+  const img = typeof o.img === 'string' && /^(https?:\/\/|data:image\/)/.test(o.img) ? o.img.replace(/^http:\/\//, 'https://') : '';
+  return {
+    id: String(o.id || uid()),
+    title: String(o.title || 'Sin título').slice(0, 200),
+    alt: String(o.alt || '').slice(0, 200),
+    cat: CATS.some(c => c.k === o.cat) ? o.cat : 'serie',
+    st: ST.includes(o.st) ? o.st : 'pendiente',
+    img,
+    genres: Array.isArray(o.genres) ? [...new Set(o.genres.map(g => String(g).trim()).filter(Boolean))].slice(0, 12) : [],
+    year: o.year ? String(o.year).replace(/\D/g, '').slice(0, 4) : '',
+    rating: Math.max(0, Math.min(5, Math.round(+o.rating || 0))),
+    prog: String(o.prog || '').slice(0, 80),
+    note: String(o.note || '').slice(0, 3000),
+    added: +o.added || Date.now(),
+    updated: +o.updated || Date.now()
+  };
+}
+
+/* ---------- guardado (IndexedDB + respaldo en localStorage + archivo vinculado) ---------- */
+let dbc = null;
+function idb(){
+  if (dbc) return dbc;
+  dbc = new Promise((res, rej) => {
+    const r = indexedDB.open('mi-estante', 1);
+    r.onupgradeneeded = () => r.result.createObjectStore('kv');
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+  return dbc;
+}
+async function kvGet(k){
+  try {
+    const d = await idb();
+    return await new Promise((res, rej) => { const q = d.transaction('kv').objectStore('kv').get(k); q.onsuccess = () => res(q.result); q.onerror = () => rej(q.error); });
+  } catch (e) { return undefined; }
+}
+async function kvSet(k, v){
+  try {
+    const d = await idb();
+    await new Promise((res, rej) => { const tx = d.transaction('kv', 'readwrite'); tx.objectStore('kv').put(v, k); tx.oncomplete = res; tx.onerror = () => rej(tx.error); });
+    return true;
+  } catch (e) { return false; }
+}
+const pack = () => ({app:'mi-estante', v:1, items, meta});
+let saveT;
+function save(changed = true){
+  if (changed) meta.changed = Date.now();
+  clearTimeout(saveT);
+  saveT = setTimeout(persist, 250);
+}
+async function persist(){
+  const data = pack();
+  const ok = await kvSet('datos', data);
+  let ls = false;
+  try { localStorage.setItem('mi-estante:datos', JSON.stringify(data)); ls = true; } catch (e) {}
+  if (!ok && !ls) toast('No pude guardar en este navegador. Descarga una copia ahora.');
+  if (fh && fhOk) await writeLinked();
+  renderBackup();
+}
+
+let fh = null, fhOk = false;
+const canLink = typeof window.showSaveFilePicker === 'function';
+async function linkFile(){
+  try {
+    const h = await window.showSaveFilePicker({suggestedName:'mi-estante.json', types:[{description:'Copia de Mi Estante', accept:{'application/json':['.json']}}]});
+    fh = h; fhOk = true;
+    await kvSet('archivo', h);
+    await writeLinked();
+    toast('Listo: cada cambio se guardará solo en ' + h.name);
+  } catch (e) { if (e && e.name !== 'AbortError') toast('No se pudo vincular el archivo'); }
+  renderBackup(); renderData();
+}
+async function writeLinked(){
+  if (!fh) return;
+  try {
+    const w = await fh.createWritable();
+    meta.lastBackup = Date.now();
+    await w.write(JSON.stringify(pack(), null, 1));
+    await w.close();
+    fhOk = true;
+  } catch (e) { fhOk = false; }
+}
+async function reconnect(){
+  if (!fh) return;
+  try { const p = await fh.requestPermission({mode:'readwrite'}); fhOk = p === 'granted'; if (fhOk) { await writeLinked(); save(false); toast('Copia automática reconectada'); } } catch (e) { fhOk = false; }
+  renderBackup(); renderData();
+}
+function today(){ const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); }
+function downloadCopy(){
+  meta.lastBackup = Date.now();
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob([JSON.stringify(pack(), null, 1)], {type:'application/json'}));
+  a.download = 'mi-estante-' + today() + '.json';
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+  save(false); renderData();
+  toast('Copia descargada. Guárdala en tu Drive o en una USB.');
+}
+function isDup(i){
+  const a = [i.title, i.alt].filter(Boolean).map(fold);
+  return items.some(o => o.cat === i.cat && [o.title, o.alt].filter(Boolean).some(t => a.includes(fold(t))));
+}
+async function loadCopy(file, replace){
+  try {
+    const d = JSON.parse(await file.text());
+    const arr = Array.isArray(d) ? d : d.items;
+    if (!Array.isArray(arr)) throw new Error('formato');
+    const inc = arr.filter(o => o && o.title).map(norm);
+    if (replace) { items = inc; toast('Copia cargada: ' + items.length + ' títulos'); }
+    else {
+      let rm = 0;
+      if (Array.isArray(d.removed)) { const R = new Set(d.removed.map(String)); const before = items.length; items = items.filter(i => !R.has(i.id)); rm = before - items.length; }
+      const byId = new Map(items.map(i => [i.id, i]));
+      let n = 0, dup = 0;
+      inc.forEach(i => {
+        const o = byId.get(i.id);
+        if (o) { if (i.updated > o.updated) Object.assign(o, i); return; }
+        if (isDup(i)) { dup++; return; }
+        items.push(i); n++;
+      });
+      toast(n + ' títulos nuevos cargados' + (rm ? ' · ' + rm + ' corregidos' : '') + (dup ? ' · ' + dup + ' ya estaban' : ''));
+    }
+    save(); render(); renderData();
+    if (items.some(i => !i.img && !tried.has(i.id))) { if ($('#dat').open) $('#dat').close(); fillCovers(); }
+  } catch (e) { toast('Ese archivo no parece una copia de Mi Estante'); }
+}
+
+/* ---------- géneros en español ---------- */
+const G = {action:'Acción',adventure:'Aventura',comedy:'Comedia',drama:'Drama',ecchi:'Ecchi',fantasy:'Fantasía',horror:'Terror','mahou shoujo':'Magical girl',mecha:'Mecha',music:'Música',mystery:'Misterio',psychological:'Psicológico',romance:'Romance','sci-fi':'Ciencia ficción','science-fiction':'Ciencia ficción','science fiction':'Ciencia ficción','slice of life':'Recuentos de la vida',sports:'Deportes',supernatural:'Sobrenatural',thriller:'Suspenso',suspense:'Suspenso',suspenso:'Suspenso',crime:'Crimen',family:'Familiar',children:'Infantil',kids:'Infantil','kids & family':'Familiar','infantil y familiar':'Familiar',history:'Histórico',historical:'Histórico',war:'Bélico',military:'Militar',western:'Western',documentary:'Documental',documental:'Documental',legal:'Legal',medical:'Médico',espionage:'Espionaje',food:'Cocina',gourmet:'Cocina',nature:'Naturaleza',travel:'Viajes',musicals:'Musical',musical:'Musical',independent:'Independiente',independiente:'Independiente',classics:'Clásico',clásicos:'Clásico',shounen:'Shōnen',shonen:'Shōnen',seinen:'Seinen',shoujo:'Shōjo',shojo:'Shōjo',josei:'Josei',isekai:'Isekai',school:'Escolar','martial arts':'Artes marciales',vampire:'Vampiros','female harem':'Harem','male harem':'Harem',harem:'Harem','super power':'Superpoderes',gore:'Gore',survival:'Supervivencia',revenge:'Venganza',reincarnation:'Reencarnación',magic:'Magia',zombie:'Zombis','boys love':"Boys' love",'girls love':"Girls' love",'avant garde':'Vanguardia',samurai:'Samuráis',space:'Espacial','time travel':'Viajes en el tiempo','time manipulation':'Viajes en el tiempo',detective:'Detectives',idol:'Idols','idols (female)':'Idols','idols (male)':'Idols',mythology:'Mitología',anime:'Anime',adult:'Adultos',comedia:'Comedia',terror:'Terror',romance_:'Romance',drama_:'Drama'};
+const MULTI = {'action & adventure':['Acción','Aventura'],'acción y aventura':['Acción','Aventura'],'sci-fi & fantasy':['Ciencia ficción','Fantasía'],'ciencia ficción y fantasía':['Ciencia ficción','Fantasía']};
+const SKIP = new Set(['award winning','adult cast','diy']);
+const TAGS = new Set(['Isekai','School','Martial Arts','Military','Vampire','Female Harem','Male Harem','Super Power','Gore','Survival','Revenge','Reincarnation','Magic','Zombie','Time Manipulation','Detective','Samurai','Space','Mythology','Idol']);
+function tr(list){
+  const out = [];
+  (list || []).forEach(g => {
+    if (!g) return;
+    const k = String(g).toLowerCase().trim();
+    if (SKIP.has(k)) return;
+    const v = MULTI[k] || [G[k] || (String(g).charAt(0).toUpperCase() + String(g).slice(1))];
+    v.forEach(x => { if (!out.includes(x)) out.push(x); });
+  });
+  return out.slice(0, 7);
+}
+const BK = [[/fantas/i,'Fantasía'],[/science fiction|ciencia ficci|sci-fi/i,'Ciencia ficción'],[/romance|love stor|novela rom/i,'Romance'],[/myster|detective|misterio|polic[ií]ac/i,'Misterio'],[/horror|terror/i,'Terror'],[/thriller|suspense|suspenso/i,'Suspenso'],[/dystopi|distop/i,'Distopía'],[/adventure|aventur/i,'Aventura'],[/historical fiction|novela hist|history|historia/i,'Histórico'],[/young adult|juvenil|\bteen/i,'Juvenil'],[/children|infantil/i,'Infantil'],[/humou?r|comed|humor/i,'Comedia'],[/biograph|memoir|memorias/i,'Biografía'],[/philosoph|filosof/i,'Filosofía'],[/self-help|autoayuda|personal development|superaci/i,'Autoayuda'],[/poetry|poes[ií]a/i,'Poesía'],[/classic|cl[aá]sic/i,'Clásico'],[/\bcrime|crimen/i,'Crimen'],[/psycholog|psicol/i,'Psicología'],[/\bwar\b|guerra/i,'Bélico'],[/comic|graphic novel|manga/i,'Cómic'],[/business|economics|negocio|econom/i,'Negocios'],[/computer|programming|technology|tecnolog/i,'Tecnología'],[/\bscience(?! fiction)|^ciencia(?! ficci)/i,'Ciencia'],[/drama/i,'Drama']];
+function bookGenres(subjects){
+  const s = (subjects || []).slice(0, 40).join(' | ');
+  return BK.filter(([re]) => re.test(s)).map(([, g]) => g).slice(0, 4);
+}
+
+/* ---------- búsquedas automáticas ---------- */
+function sim(a, b){
+  a = fold(a).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  b = fold(b).replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+  if (!a || !b) return 0;
+  if (a === b) return 1;
+  if (a.startsWith(b) || b.startsWith(a)) return .85;
+  if (a.includes(b) || b.includes(a)) return .7;
+  const A = new Set(a.split(' ')), B = new Set(b.split(' '));
+  let n = 0; A.forEach(w => { if (B.has(w)) n++; });
+  return n / Math.max(A.size, B.size) * .8;
+}
+async function getJSON(url, opt){
+  const ctl = new AbortController(); const t = setTimeout(() => ctl.abort(), 12000);
+  try { const r = await fetch(url, {...opt, signal: ctl.signal}); if (!r.ok) throw new Error('HTTP ' + r.status); return await r.json(); }
+  finally { clearTimeout(t); }
+}
+function jsonp(url){
+  return new Promise((res, rej) => {
+    const cb = 'cb' + Math.random().toString(36).slice(2);
+    const s = document.createElement('script');
+    const done = () => { clearTimeout(t); try { delete window[cb]; } catch (e) { window[cb] = undefined; } s.remove(); };
+    const t = setTimeout(() => { done(); rej(new Error('timeout')); }, 10000);
+    window[cb] = d => { done(); res(d); };
+    s.onerror = () => { done(); rej(new Error('jsonp')); };
+    s.src = url + '&callback=' + cb;
+    document.head.appendChild(s);
+  });
+}
+const FMT = {TV:'Serie', TV_SHORT:'Serie corta', MOVIE:'Película', SPECIAL:'Especial', OVA:'OVA', ONA:'ONA', MUSIC:'Música', MANGA:'Manga', NOVEL:'Novela ligera', ONE_SHOT:'One shot'};
+const AQ = 'query($s:String,$t:MediaType){Page(perPage:10){media(search:$s,type:$t,isAdult:false){title{romaji english}coverImage{extraLarge large}genres tags{name rank category isMediaSpoiler}startDate{year}format countryOfOrigin}}}';
+async function anilist(q, type){
+  const d = await getJSON('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify({query: AQ, variables:{s:q, t:type}})});
+  return ((d.data && d.data.Page && d.data.Page.media) || []).map(m => {
+    const ro = m.title.romaji || '', en = m.title.english || '';
+    const useRo = !en || sim(q, ro) >= sim(q, en);
+    const kind = m.countryOfOrigin === 'KR' && type === 'MANGA' ? 'Manhwa' : m.countryOfOrigin === 'CN' && type === 'MANGA' ? 'Manhua' : FMT[m.format] || '';
+    const tags = (m.tags || []).filter(t => !t.isMediaSpoiler && t.rank >= 60 && (t.category === 'Demographic' || TAGS.has(t.name))).map(t => t.name);
+    return {title: useRo ? ro : en, sub: [useRo ? en : ro, kind].filter(x => x && x !== (useRo ? ro : en)).join(' · '), year: (m.startDate && m.startDate.year) || '', img: (m.coverImage && (m.coverImage.extraLarge || m.coverImage.large)) || '', genres: tr([...(m.genres || []), ...tags])};
+  });
+}
+async function jikan(q, type){
+  const d = await getJSON('https://api.jikan.moe/v4/' + type + '?limit=10&sfw=true&q=' + encodeURIComponent(q));
+  return (d.data || []).map(m => {
+    const ro = m.title || '', en = m.title_english || '';
+    const useRo = !en || sim(q, ro) >= sim(q, en);
+    const y = m.year || (m.aired && m.aired.prop.from.year) || (m.published && m.published.prop.from.year) || '';
+    return {title: useRo ? ro : en, sub: [useRo ? en : ro, m.type].filter(x => x && x !== (useRo ? ro : en)).join(' · '), year: y, img: (m.images && m.images.jpg && (m.images.jpg.large_image_url || m.images.jpg.image_url)) || '', genres: tr([...(m.genres || []), ...(m.demographics || []), ...(m.themes || [])].map(g => g.name))};
+  });
+}
+async function tvmaze(q){
+  const d = await getJSON('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(q));
+  return (d || []).map(({show: s}) => ({title: s.name, sub: [(s.network && s.network.name) || (s.webChannel && s.webChannel.name), s.language].filter(Boolean).join(' · '), year: (s.premiered || '').slice(0, 4), img: (s.image && (s.image.original || s.image.medium)) || '', genres: tr(s.genres)}));
+}
+async function itunes(q){
+  const base = 'https://itunes.apple.com/search?media=movie&entity=movie&limit=8&term=' + encodeURIComponent(q);
+  const rs = await Promise.allSettled([jsonp(base + '&country=us'), jsonp(base + '&country=mx')]);
+  if (rs.every(r => r.status === 'rejected')) throw new Error('itunes');
+  const seen = new Set(), out = [];
+  rs.forEach(r => {
+    if (r.status !== 'fulfilled') return;
+    (r.value.results || []).forEach(m => {
+      if (seen.has(m.trackId)) return; seen.add(m.trackId);
+      out.push({title: m.trackName, sub: m.artistName ? 'Dir. ' + m.artistName : '', year: (m.releaseDate || '').slice(0, 4), img: (m.artworkUrl100 || '').replace(/\d+x\d+bb(\.\w+)$/, '600x900bb$1'), genres: tr([m.primaryGenreName])});
+    });
+  });
+  return out.sort((a, b) => sim(q, b.title) - sim(q, a.title));
+}
+const WX = {serie:' TV series', pelicula:' film', anime:' anime', libro:' novel', manga:' manga'};
+async function wiki(q, lang, extra){
+  const u = 'https://' + lang + '.wikipedia.org/w/api.php?action=query&format=json&origin=*&generator=search&gsrlimit=10&prop=pageimages&piprop=thumbnail&pithumbsize=600&pilicense=any&gsrsearch=' + encodeURIComponent(q + (extra || ''));
+  const d = await getJSON(u);
+  return Object.values((d.query && d.query.pages) || {}).sort((a, b) => a.index - b.index).filter(p => p.thumbnail).map(p => {
+    const m = p.title.match(/\s*\(([^)]*)\)$/);
+    const y = m && (m[1].match(/\b(1[89]\d\d|20\d\d)\b/) || [])[1];
+    return {title: m ? p.title.slice(0, m.index) : p.title, sub: 'Wikipedia' + (m ? ' · ' + m[1] : ''), year: y || '', img: p.thumbnail.source, genres: []};
+  });
+}
+async function openlib(q){
+  const d = await getJSON('https://openlibrary.org/search.json?limit=10&fields=title,author_name,first_publish_year,cover_i,subject&q=' + encodeURIComponent(q));
+  return (d.docs || []).map(b => ({title: b.title, sub: (b.author_name || []).slice(0, 2).join(', '), year: b.first_publish_year || '', img: b.cover_i ? 'https://covers.openlibrary.org/b/id/' + b.cover_i + '-L.jpg' : '', genres: bookGenres(b.subject)}));
+}
+async function gbooks(q){
+  const d = await getJSON('https://www.googleapis.com/books/v1/volumes?maxResults=10&printType=books&q=' + encodeURIComponent(q));
+  return (d.items || []).map(({volumeInfo: v}) => ({title: v.title + (v.subtitle ? ': ' + v.subtitle : ''), sub: (v.authors || []).slice(0, 2).join(', '), year: (v.publishedDate || '').slice(0, 4), img: ((v.imageLinks && (v.imageLinks.thumbnail || v.imageLinks.smallThumbnail)) || '').replace(/^http:/, 'https:').replace('&edge=curl', ''), genres: bookGenres(v.categories)}));
+}
+async function books(q){
+  const [a, b] = await Promise.allSettled([openlib(q), gbooks(q)]);
+  if (a.status === 'rejected' && b.status === 'rejected') throw new Error('books');
+  const A = a.status === 'fulfilled' ? a.value : [], B = b.status === 'fulfilled' ? b.value : [];
+  const withImg = A.filter(x => x.img), noImg = A.filter(x => !x.img);
+  return [...withImg.slice(0, 6), ...B.filter(x => x.img).slice(0, 6), ...noImg].slice(0, 12);
+}
+const SRC = {anime:'AniList', manga:'AniList', serie:'TVMaze', pelicula:'iTunes', libro:'Open Library y Google Books'};
+async function search(cat, q){
+  const tries = {
+    anime: [() => anilist(q, 'ANIME'), () => jikan(q, 'anime')],
+    manga: [() => anilist(q, 'MANGA'), () => jikan(q, 'manga')],
+    serie: [() => tvmaze(q), () => wiki(q, 'en', WX.serie)],
+    pelicula: [() => itunes(q), () => wiki(q, 'en', WX.pelicula)],
+    libro: [() => books(q)]
+  }[cat];
+  let err = false;
+  for (const f of tries) {
+    try { const r = await f(); if (r.length) return {res: r, err: false}; }
+    catch (e) { err = true; console.warn(e); }
+  }
+  return {res: [], err};
+}
+async function wikiImages(cat, q){
+  const rs = await Promise.allSettled([wiki(q, 'en', WX[cat]), wiki(q, 'es', '')]);
+  const out = [], seen = new Set();
+  rs.forEach(r => { if (r.status === 'fulfilled') r.value.forEach(x => { if (!seen.has(x.img)) { seen.add(x.img); out.push(x); } }); });
+  return {res: out, err: rs.every(r => r.status === 'rejected')};
+}
+function pickBest(res, name, year){
+  let best = null, bs = -1;
+  res.forEach((r, k) => {
+    const s = Math.max(sim(name, r.title), sim(name, r.sub) * .95) + (r.img ? .05 : 0) - k * .01 + (year && r.year && String(r.year) === String(year) ? .25 : 0);
+    if (s > bs) { bs = s; best = r; }
+  });
+  return best ? {r: best, score: bs} : null;
+}
+/* Busca la mejor coincidencia para un título (usa el título original y el año si los hay).
+   Películas: Wikipedia primero (rápido) y iTunes como respaldo (tiene límite de consultas). */
+async function autoFind(cat, it){
+  const names = [...new Set([it.alt, it.title].map(x => String(x || '').trim()).filter(Boolean))];
+  let best = null, slow = false;
+  const consider = (res, name) => { const b = pickBest(res, name, it.year); if (b && (!best || (b.r.img && !best.r.img) || b.score > best.score)) best = b; };
+  const good = () => best && best.r.img && best.score >= .55;
+  for (const name of names) {
+    if (cat === 'pelicula') {
+      try { consider(await wiki(name + (it.year ? ' ' + it.year : '') + ' film', 'en', ''), name); } catch (e) {}
+      if (good()) break;
+      try { slow = true; consider(await itunes(name), name); } catch (e) {}
+    } else {
+      try { const {res} = await search(cat, name); consider(res, name); } catch (e) {}
+    }
+    if (good()) break;
+  }
+  return {best, slow};
+}
+
+/* ---------- vista principal ---------- */
+const SORTS = {
+  reciente: (a, b) => b.updated - a.updated,
+  agregado: (a, b) => b.added - a.added,
+  az: (a, b) => a.title.localeCompare(b.title, 'es', {sensitivity:'base'}),
+  anio: (a, b) => (+b.year || 0) - (+a.year || 0) || a.title.localeCompare(b.title, 'es'),
+  nota: (a, b) => b.rating - a.rating || b.updated - a.updated
+};
+const inScope = i => (ui.cat === 'todo' || i.cat === ui.cat);
+function visible(){
+  const words = fold(ui.q).split(/\s+/).filter(Boolean);
+  return items.filter(i => inScope(i) && (ui.st === 'todos' || i.st === ui.st) && (!ui.genre || i.genres.includes(ui.genre)) &&
+    (!words.length || (h => words.every(w => h.includes(w)))(fold([i.title, i.alt, i.genres.join(' '), i.note, i.year].join(' ')))));
+}
+function renderTabs(){
+  const cnt = k => k === 'todo' ? items.length : items.filter(i => i.cat === k).length;
+  $('#cats').innerHTML = [{k:'todo', n:'Todo'}, ...CATS].map(c => `<button class="tab" data-cat="${c.k}" aria-pressed="${ui.cat === c.k}">${c.n}<b>${cnt(c.k)}</b></button>`).join('');
+}
+function renderSts(){
+  const c = ui.cat === 'todo' ? null : ui.cat;
+  const pool = items.filter(inScope);
+  $('#sts').innerHTML = ['todos', ...ST].map(s => `<button class="stb" data-st="${s}" aria-pressed="${ui.st === s}"><i class="d"></i>${s === 'todos' ? 'Todos' : stLabel(s, c)}<span class="n">${pool.filter(i => s === 'todos' || i.st === s).length}</span></button>`).join('');
+}
+function renderGens(){
+  const pool = items.filter(i => inScope(i) && (ui.st === 'todos' || i.st === ui.st));
+  const m = new Map();
+  pool.forEach(i => i.genres.forEach(g => m.set(g, (m.get(g) || 0) + 1)));
+  if (ui.genre && !m.has(ui.genre)) m.set(ui.genre, 0);
+  const gs = [...m].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'es'));
+  $('#gens').innerHTML = gs.length ? `<span class="glbl">Géneros</span><button class="chip" data-g="" aria-pressed="${!ui.genre}">Todos</button>` + gs.map(([g, n]) => `<button class="chip" data-g="${esc(g)}" aria-pressed="${ui.genre === g}">${esc(g)}<span>${n}</span></button>`).join('') : '';
+  const all = new Set(items.flatMap(i => i.genres));
+  Object.values(G).forEach(g => all.add(g));
+  $('#allGen').innerHTML = [...all].sort((a, b) => a.localeCompare(b, 'es')).map(g => `<option value="${esc(g)}">`).join('');
+}
+function cover(i, cls = 'cv'){
+  return `<div class="${cls}${i.img ? '' : ' noimg'}" data-i="${esc(initial(i.title))}">${i.img ? `<img src="${esc(i.img)}" alt="" loading="lazy" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">` : ''}`;
+}
+function card(i, showCat){
+  const meta2 = [showCat ? catOf(i.cat).one : '', i.year, i.prog].filter(Boolean).join(' · ');
+  return `<button class="card" data-id="${esc(i.id)}">${cover(i)}<span class="badge b-${i.st}">${stLabel(i.st, i.cat)}</span></div><div class="ct"><b>${esc(i.title)}</b>${meta2 ? `<small>${esc(meta2)}</small>` : ''}${i.genres.length ? `<small class="tg">${esc(i.genres.slice(0, 3).join(' · '))}</small>` : ''}${i.rating ? `<span class="stars-s" aria-label="${i.rating} de 5">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}</div></button>`;
+}
+const HELLO = `<div class="hello">
+<svg viewBox="0 0 440 210" aria-hidden="true">
+  <ellipse cx="220" cy="196" rx="190" ry="8" fill="#0e0a14"/>
+  <rect x="30" y="176" width="380" height="14" rx="5" fill="#45366a"/><rect x="30" y="176" width="380" height="4" rx="2" fill="#5d4a8a"/>
+  <g><rect x="58" y="62" width="70" height="114" rx="7" fill="#c8b6ff"/><rect x="58" y="62" width="70" height="26" rx="7" fill="#d9ccff"/><circle cx="93" cy="128" r="16" fill="#a58ff0"/><path d="M88 120v16l13-8z" fill="#efe9f8"/></g>
+  <g><rect x="138" y="36" width="80" height="140" rx="7" fill="#f3bcd9"/><rect x="150" y="54" width="56" height="8" rx="4" fill="#fbe0ee"/><rect x="150" y="70" width="38" height="6" rx="3" fill="#e79cc3"/><path d="M150 160l18-34 14 22 10-14 14 26z" fill="#e79cc3"/></g>
+  <g><rect x="228" y="80" width="58" height="96" rx="7" fill="#a9e5cc"/><rect x="238" y="94" width="38" height="6" rx="3" fill="#d4f4e6"/><rect x="238" y="106" width="26" height="6" rx="3" fill="#85cdae"/></g>
+  <g transform="rotate(10 330 176)"><rect x="298" y="70" width="62" height="106" rx="7" fill="#f5d2a6"/><rect x="308" y="84" width="42" height="42" rx="21" fill="#e9b97e"/></g>
+  <rect x="368" y="150" width="34" height="13" rx="3" fill="#a58ff0"/><rect x="364" y="163" width="40" height="13" rx="3" fill="#f3bcd9"/><rect x="371" y="137" width="28" height="13" rx="3" fill="#a9e5cc"/>
+</svg>
+<h2>Tu estante está vacío</h2>
+<p>Guarda lo que estás viendo, lo que quieres ver y lo que ya terminaste. Escribe el nombre y yo busco la portada y los géneros.</p>
+<div class="row"><button class="btn pri" data-act="add">+ Agregar el primero</button><button class="btn" data-act="import">Pegar mi lista de Discord</button></div>
+<p style="font-size:15px">¿Ya tienes una copia guardada? <button class="link" data-act="data">Cárgala aquí</button></p>
+</div>`;
+const LIMIT = 12;
+function renderList(){
+  const L = $('#list');
+  if (!loaded) { L.innerHTML = ''; return; }
+  if (!items.length) { L.innerHTML = HELLO; return; }
+  const v = visible().sort(SORTS[ui.sort] || SORTS.reciente);
+  if (!v.length) {
+    L.innerHTML = `<div class="empty"><h2>Nada por aquí</h2><p>${ui.q ? `No encontré «${esc(ui.q)}» con estos filtros.` : 'No hay títulos con estos filtros.'}</p><button class="btn" data-act="clear">Quitar filtros</button>${ui.q ? `<button class="btn pri" data-act="addq">Agregar «${esc(ui.q)}»</button>` : ''}</div>`;
+    return;
+  }
+  if (ui.q || ui.genre || (ui.cat !== 'todo' && ui.st !== 'todos')) {
+    L.innerHTML = `<p class="count">${v.length} ${v.length === 1 ? 'título' : 'títulos'}</p><div class="grid">${v.map(i => card(i, ui.cat === 'todo')).join('')}</div>`;
+    return;
+  }
+  if (ui.cat === 'todo') {
+    L.innerHTML = CATS.map(c => {
+      const g = v.filter(i => i.cat === c.k);
+      if (!g.length) return '';
+      return `<section class="shelf"><h2>${c.n}<small>${g.length}</small><button class="link" data-cat="${c.k}">Abrir ${c.n.toLowerCase()} →</button></h2><div class="grid">${g.slice(0, LIMIT).map(i => card(i)).join('')}</div>${g.length > LIMIT ? `<button class="btn more" data-cat="${c.k}">Ver ${c.k === 'anime' ? 'los' : c.k === 'pelicula' || c.k === 'serie' ? 'las' : 'los'} ${g.length}</button>` : ''}</section>`;
+    }).join('');
+    return;
+  }
+  L.innerHTML = ST.map(s => {
+    const g = v.filter(i => i.st === s);
+    if (!g.length) return '';
+    return `<section class="shelf"><h2>${stLabel(s, ui.cat)}<small>${g.length}</small></h2><div class="grid">${g.map(i => card(i)).join('')}</div></section>`;
+  }).join('');
+}
+function relTime(t){
+  if (!t) return 'nunca';
+  const s = (Date.now() - t) / 1000;
+  if (s < 60) return 'hace un momento';
+  if (s < 3600) return 'hace ' + Math.round(s / 60) + ' min';
+  if (s < 86400) return 'hace ' + Math.round(s / 3600) + ' h';
+  const d = Math.round(s / 86400);
+  return d === 1 ? 'ayer' : 'hace ' + d + ' días';
+}
+function backupState(){
+  if (!items.length) return {cls:'', label:'Copia'};
+  if (fh && !fhOk) return {cls:'bad', label:'Reconectar copia'};
+  if (meta.changed > meta.lastBackup && (!meta.lastBackup || Date.now() - meta.lastBackup > 2 * 864e5)) return {cls:'warn', label:'Haz una copia'};
+  return {cls:'', label:'Copia al día'};
+}
+function renderBackup(){
+  const s = backupState();
+  $('#bData').innerHTML = `<span class="dot ${s.cls}"></span>${s.label}`;
+}
+function render(){ renderTabs(); renderSts(); renderGens(); renderFill(); renderList(); renderBackup(); }
+
+/* ---------- editor ---------- */
+let ed = {mode:'add', id:null, cat:'anime', res:[], resMode:'full', d:null, dupOk:false, delArm:false};
+let seq = 0;
+const blank = () => ({title:'', alt:'', year:'', img:'', genres:[], st: prefs.lastSt || 'pendiente', rating:0, prog:'', note:''});
+function edMsg(t){ $('#edMsg').textContent = t || ''; }
+function renderEdCat(){
+  $('#edCat').innerHTML = CATS.map(c => `<button class="chip" data-ec="${c.k}" aria-pressed="${ed.cat === c.k}">${c.one}</button>`).join('');
+}
+function openAdd(prefill){
+  ed = {mode:'add', id:null, cat: ui.cat !== 'todo' ? ui.cat : (prefs.lastCat || 'anime'), res:[], resMode:'full', d:null, dupOk:false, delArm:false};
+  $('#edT').textContent = 'Agregar';
+  $('#edSearch').hidden = false; $('#edForm').hidden = true; $('#edRes').innerHTML = '';
+  $('#edDel').hidden = true; $('#edSave').hidden = true; $('#urlRow').hidden = true; edMsg('');
+  $('#edQ').value = prefill || '';
+  renderEdCat();
+  $('#ed').showModal();
+  $('#edQ').focus();
+  if (prefill) doSearch('full');
+}
+function openEdit(id){
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  ed = {mode:'edit', id, cat: it.cat, res:[], resMode:'img', d: {...it, genres:[...it.genres]}, dupOk:false, delArm:false};
+  $('#edT').textContent = 'Editar';
+  $('#edSearch').hidden = true; $('#edRes').innerHTML = ''; $('#urlRow').hidden = true; edMsg('');
+  $('#edDel').hidden = false; $('#edDel').textContent = 'Eliminar';
+  $('#edQ').value = it.title;
+  renderEdCat(); showForm();
+  $('#ed').showModal();
+  $('#ed .db').scrollTop = 0;
+}
+function showForm(){
+  const d = ed.d;
+  $('#edForm').hidden = false; $('#edSave').hidden = false;
+  $('#fTitle').value = d.title; $('#fYear').value = d.year || ''; $('#fProg').value = d.prog || ''; $('#fNote').value = d.note || '';
+  renderPv(); renderFSt(); renderFGen(); renderFRate();
+}
+function renderPv(){
+  const el = $('#edImg'), d = ed.d;
+  el.className = 'cv' + (d.img ? '' : ' noimg');
+  el.dataset.i = initial($('#fTitle').value || d.title);
+  el.innerHTML = d.img ? `<img src="${esc(d.img)}" alt="Portada" referrerpolicy="no-referrer" onerror="this.parentNode.classList.add('noimg');this.remove()">` : '';
+}
+function renderFSt(){ $('#fSt').innerHTML = ST.map(s => `<button class="chip" data-s="${s}" aria-pressed="${ed.d.st === s}">${stLabel(s, ed.cat)}</button>`).join(''); }
+function renderFGen(){ $('#fGen').innerHTML = ed.d.genres.map((g, k) => `<span class="gchip">${esc(g)}<button data-gk="${k}" aria-label="Quitar ${esc(g)}">×</button></span>`).join('') || '<span class="muted" style="font-size:14px">Sin géneros todavía</span>'; }
+function renderFRate(){ $('#fRate').innerHTML = [1, 2, 3, 4, 5].map(n => `<button data-n="${n}" class="${n <= ed.d.rating ? 'on' : ''}" aria-label="${n} de 5">★</button>`).join(''); }
+function skeleton(n){ return `<div class="res">${Array.from({length:n}, () => '<div><div class="sk"></div></div>').join('')}</div>`; }
+async function doSearch(mode, q){
+  q = (q || $('#edQ').value).trim();
+  if (!q) { $('#edQ').focus(); return; }
+  const my = ++seq;
+  ed.resMode = mode;
+  $('#edRes').innerHTML = `<p class="muted" style="margin:0">Buscando «${esc(q)}» en ${mode === 'wiki' ? 'Wikipedia' : SRC[ed.cat]}…</p>` + skeleton(6);
+  const {res, err} = mode === 'wiki' ? await wikiImages(ed.cat, q) : await search(ed.cat, q);
+  if (my !== seq || !$('#ed').open) return;
+  ed.res = mode === 'full' ? res : res.filter(r => r.img);
+  renderRes(err);
+}
+function renderRes(err){
+  const R = $('#edRes'), full = ed.resMode === 'full';
+  if (!ed.res.length) {
+    R.innerHTML = `<div class="nores">${err ? 'No pude conectarme para buscar. Revisa tu internet e intenta otra vez.' : full ? 'No encontré nada con ese nombre. Prueba con el nombre en inglés o en japonés.' : 'No encontré otras portadas. Puedes pegar un enlace o subir una imagen.'}<br>${full ? '<button class="btn" data-act="manual">Agregar a mano</button>' : ''}</div>`;
+    return;
+  }
+  R.innerHTML = `<p class="muted" style="margin:0">${full ? '¿Cuál es? Toca para elegir · <button class="link" data-act="manual">no está, agregar a mano</button>' : 'Elige la portada que más te guste · <button class="link" data-act="closeres">cerrar</button>'}</p><div class="res">${ed.res.map((r, k) => `<button class="ri" data-r="${k}">${cover(r)}</div><b>${esc(r.title)}</b><small>${esc([r.year, r.sub].filter(Boolean).join(' · '))}</small>${full && r.genres.length ? `<small>${esc(r.genres.slice(0, 3).join(', '))}</small>` : ''}</button>`).join('')}</div>`;
+}
+function pickRes(k){
+  const r = ed.res[k];
+  if (!r) return;
+  if (ed.resMode !== 'full') { ed.d.img = r.img; renderPv(); $('#edRes').innerHTML = ''; edMsg(''); return; }
+  const keep = ed.d || blank();
+  ed.d = {...keep, title: r.title, alt: r.sub && !/wikipedia/i.test(r.sub) ? r.sub : '', year: String(r.year || ''), img: r.img, genres: [...r.genres]};
+  ed.dupOk = false;
+  $('#edRes').innerHTML = '';
+  showForm();
+  $('#fTitle').scrollIntoView({block:'nearest'});
+}
+function readForm(){
+  const d = ed.d;
+  d.title = $('#fTitle').value.trim();
+  d.year = $('#fYear').value.replace(/\D/g, '').slice(0, 4);
+  d.prog = $('#fProg').value.trim();
+  d.note = $('#fNote').value.trim();
+}
+function saveEd(){
+  if (!ed.d) return;
+  readForm();
+  const d = ed.d;
+  if (!d.title) { edMsg('Ponle un nombre'); $('#fTitle').focus(); return; }
+  if (ed.mode === 'add') {
+    const dup = items.find(i => i.cat === ed.cat && fold(i.title) === fold(d.title));
+    if (dup && !ed.dupOk) { ed.dupOk = true; edMsg(`Ya tienes «${dup.title}». Toca Guardar otra vez para agregarlo igual.`); return; }
+    const it = norm({...d, cat: ed.cat, id: uid(), added: Date.now(), updated: Date.now()});
+    items.push(it);
+    prefs.lastCat = ed.cat; prefs.lastSt = d.st; savePrefs();
+    $('#ed').close();
+    toast(`Agregado: ${it.title} · ${stLabel(it.st, it.cat)}`);
+  } else {
+    const k = items.findIndex(i => i.id === ed.id);
+    if (k < 0) return;
+    items[k] = norm({...items[k], ...d, cat: ed.cat, updated: Date.now()});
+    $('#ed').close();
+    toast('Cambios guardados');
+  }
+  save(); render();
+}
+function delEd(){
+  if (!ed.delArm) { ed.delArm = true; $('#edDel').textContent = '¿Seguro? Toca otra vez'; return; }
+  const k = items.findIndex(i => i.id === ed.id);
+  if (k < 0) return;
+  const [gone] = items.splice(k, 1);
+  $('#ed').close(); save(); render();
+  toast(`Eliminado: ${gone.title}`, 'Deshacer', () => { items.splice(Math.min(k, items.length), 0, gone); save(); render(); });
+}
+function fileToData(file){
+  return new Promise((res, rej) => {
+    const u = URL.createObjectURL(file), img = new Image();
+    img.onload = () => {
+      const s = Math.min(1, 460 / img.width);
+      const c = document.createElement('canvas');
+      c.width = Math.max(1, Math.round(img.width * s)); c.height = Math.max(1, Math.round(img.height * s));
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u);
+      res(c.toDataURL('image/jpeg', .85));
+    };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('img')); };
+    img.src = u;
+  });
+}
+async function useFile(f){
+  if (!f || !/^image\//.test(f.type) || !ed.d) return;
+  try { ed.d.img = await fileToData(f); renderPv(); edMsg(''); } catch (e) { edMsg('No pude leer esa imagen'); }
+}
+function addGenre(){
+  const v = $('#fGenIn').value.trim();
+  if (!v || !ed.d) return;
+  const g = v.charAt(0).toUpperCase() + v.slice(1);
+  if (!ed.d.genres.some(x => fold(x) === fold(g))) ed.d.genres.push(g);
+  $('#fGenIn').value = ''; renderFGen();
+}
+
+/* ---------- importar lista ---------- */
+let imp = {cat:'anime', st:'terminado', running:false, stop:false};
+function renderImp(){
+  $('#impCat').innerHTML = CATS.map(c => `<button class="chip" data-ic="${c.k}" aria-pressed="${imp.cat === c.k}">${c.n}</button>`).join('');
+  $('#impSt').innerHTML = ST.map(s => `<button class="chip" data-is="${s}" aria-pressed="${imp.st === s}">${stLabel(s, imp.cat)}</button>`).join('');
+}
+function cleanLine(s){
+  return s.replace(/[*_~`|]/g, '').replace(/^\s*(?:[-–•·>]+|\d{1,3}[.)])\s*/, '').replace(/\p{Extended_Pictographic}|️/gu, '').replace(/\s+/g, ' ').trim();
+}
+async function runImport(){
+  if (imp.running) { imp.stop = true; $('#impGo').textContent = 'Deteniendo…'; return; }
+  const seen = new Set();
+  const lines = $('#impTx').value.split(/\r?\n/).map(cleanLine).filter(l => l.length > 1 && !seen.has(fold(l)) && seen.add(fold(l)));
+  if (!lines.length) { $('#impTx').focus(); return; }
+  imp.running = true; imp.stop = false;
+  const cat = imp.cat, st = imp.st;
+  $('#impGo').textContent = 'Detener'; $('#impProg').hidden = false; $('#impSum').innerHTML = '';
+  let added = 0, dup = 0;
+  const noimg = [], check = [];
+  for (let k = 0; k < lines.length && !imp.stop; k++) {
+    const name = lines[k];
+    $('#impBar').style.width = (k / lines.length * 100) + '%';
+    $('#impNow').textContent = `Buscando ${k + 1} de ${lines.length}: ${name}`;
+    if (items.some(i => i.cat === cat && (fold(i.title) === fold(name) || fold(i.alt) === fold(name)))) { dup++; continue; }
+    const {best, slow} = await autoFind(cat, {title: name});
+    const r = best && best.r;
+    const good = best && best.score >= .55;
+    const it = norm({cat, st, title: r && good ? r.title : name, alt: r ? (good ? r.sub : r.title) : '', year: r ? r.year : '', img: r ? r.img : '', genres: r ? r.genres : [], id: uid(), added: Date.now() + k, updated: Date.now() + k});
+    if (it.alt && /wikipedia/i.test(it.alt)) it.alt = '';
+    if (items.some(i => i.cat === cat && fold(i.title) === fold(it.title))) { dup++; continue; }
+    items.push(it); added++;
+    if (!it.img) noimg.push(it.title); else if (!good) check.push(`${name} → se puso la portada de «${r.title}»`);
+    save(); render();
+    await sleep(slow ? 3000 : cat === 'anime' || cat === 'manga' ? 1500 : 450);
+  }
+  $('#impBar').style.width = '100%';
+  $('#impNow').textContent = imp.stop ? 'Importación detenida.' : 'Importación terminada.';
+  const li = a => a.slice(0, 30).map(x => `<li>${esc(x)}</li>`).join('') + (a.length > 30 ? `<li>y ${a.length - 30} más</li>` : '');
+  $('#impSum').innerHTML = `<div class="sum"><p style="margin:0"><span class="ok">${added} agregados</span>${dup ? ` · ${dup} ya estaban` : ''}${noimg.length ? ` · <span class="warn">${noimg.length} sin portada</span>` : ''}</p>${check.length ? `<p class="muted" style="margin:10px 0 0">Revisa estos, quizá no coinciden (toca el título en tu estante para cambiarlo):</p><ul>${li(check)}</ul>` : ''}${noimg.length ? `<p class="muted" style="margin:10px 0 0">Sin portada (puedes ponerla a mano):</p><ul>${li(noimg)}</ul>` : ''}</div>`;
+  if (!imp.stop) $('#impTx').value = '';
+  imp.running = false; $('#impGo').textContent = 'Importar';
+  if (ui.cat !== 'todo' && ui.cat !== cat) { ui.cat = cat; ui.genre = null; savePrefs(); render(); }
+}
+
+/* ---------- portadas que faltan ---------- */
+let tried = new Set();
+try { tried = new Set(JSON.parse(localStorage.getItem('mi-estante:tried') || '[]')); } catch (e) {}
+function saveTried(){ try { localStorage.setItem('mi-estante:tried', JSON.stringify([...tried].filter(id => items.some(i => i.id === id)))); } catch (e) {} }
+let fill = {running:false, stop:false, done:0, total:0, found:0, now:'', result:null};
+async function fillCovers(){
+  if (fill.running) return;
+  const todo = items.filter(i => !i.img && !tried.has(i.id));
+  if (!todo.length) return;
+  fill = {running:true, stop:false, done:0, total:todo.length, found:0, now:'', result:null};
+  renderFill();
+  for (const it of todo) {
+    if (fill.stop) break;
+    fill.now = it.title; renderFill();
+    const {best, slow} = await autoFind(it.cat, it);
+    tried.add(it.id);
+    const cur = items.find(i => i.id === it.id);
+    if (cur && !cur.img && best && best.r.img && best.score >= .5) {
+      cur.img = best.r.img;
+      if (!cur.genres.length && best.r.genres.length) cur.genres = best.r.genres;
+      if (!cur.year && best.r.year) cur.year = String(best.r.year);
+      fill.found++;
+      save(); renderList();
+    }
+    fill.done++;
+    renderFill();
+    await sleep(slow ? 3000 : 350);
+  }
+  saveTried();
+  fill.running = false;
+  fill.result = {found: fill.found, left: fill.done - fill.found};
+  render();
+}
+function renderFill(){
+  const F = $('#fill');
+  const missing = items.filter(i => !i.img && !tried.has(i.id)).length;
+  let h = '';
+  if (fill.running) h = `<b>Buscando portadas… ${fill.done} de ${fill.total}</b><div class="bar"><i style="width:${fill.done / fill.total * 100}%"></i></div><span class="muted now">${esc(fill.now)}</span><button class="btn" data-act="fillstop">Detener</button>`;
+  else if (fill.result) h = `<b>Listo: ${fill.result.found} ${fill.result.found === 1 ? 'portada encontrada' : 'portadas encontradas'}.</b>${fill.result.left ? `<span class="muted">${fill.result.left} quedaron sin portada; tócalas para ponerla a mano.</span>` : ''}${missing ? `<button class="btn pri" data-act="fill">Buscar ${missing} más</button>` : ''}<button class="x" data-act="filldone" aria-label="Cerrar aviso">×</button>`;
+  else if (missing) h = `<b>${missing} ${missing === 1 ? 'título sin portada' : 'títulos sin portada'}</b><span class="muted">Puedo buscarlas solo.</span><button class="btn pri" data-act="fill">Buscar portadas</button><button class="x" data-act="fillskip" aria-label="Ocultar aviso">×</button>`;
+  F.hidden = !h;
+  F.innerHTML = h ? `<div class="fillbox">${h}</div>` : '';
+}
+
+/* ---------- copias ---------- */
+function asText(){
+  const az = SORTS.az;
+  return CATS.map(c => {
+    const g = items.filter(i => i.cat === c.k);
+    if (!g.length) return '';
+    return `**${c.n.toUpperCase()}**\n` + ST.map(s => {
+      const h = g.filter(i => i.st === s).sort(az);
+      if (!h.length) return '';
+      return `__${stLabel(s, c.k)}__\n` + h.map(i => `- ${i.title}${i.year ? ' (' + i.year + ')' : ''}${i.rating ? ' ' + '★'.repeat(i.rating) : ''}`).join('\n');
+    }).filter(Boolean).join('\n\n');
+  }).filter(Boolean).join('\n\n');
+}
+async function copyText(){
+  const t = asText();
+  if (!t) { toast('Tu estante está vacío'); return; }
+  try { await navigator.clipboard.writeText(t); toast('Lista copiada. Pégala donde quieras.'); }
+  catch (e) {
+    const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    ($('#dat').open ? $('#dat') : document.body).appendChild(ta); ta.select();
+    try { document.execCommand('copy'); toast('Lista copiada'); } catch (_) { toast('No se pudo copiar'); }
+    ta.remove();
+  }
+}
+function renderData(){
+  const B = $('#datBody');
+  if (!B) return;
+  let auto;
+  if (fh && fhOk) auto = `<p><span class="ok">Activa</span> · cada cambio se guarda solo en «${esc(fh.name)}».</p><button class="btn" data-act="link">Cambiar archivo</button>`;
+  else if (fh) auto = `<p><span class="warn">En pausa</span> · el navegador pide permiso otra vez para escribir en «${esc(fh.name)}».</p><button class="btn pri" data-act="reconnect">Reconectar</button>`;
+  else if (canLink) auto = `<p>Elige un archivo dentro de una carpeta que se sincronice (Google Drive, OneDrive) y cada cambio se guardará ahí sin que hagas nada.</p><button class="btn pri" data-act="link">Elegir dónde guardar</button>`;
+  else auto = `<p>Este navegador no permite la copia automática. Ábrela en Chrome o Edge para usarla, o descarga copias a mano.</p>`;
+  B.innerHTML = `<p class="muted" style="margin:0">Tus ${items.length} títulos se guardan en este navegador. Para no perderlos aunque se borre el historial o cambies de PC, ten una copia fuera.</p>
+  <div class="box"><h3>Copia automática</h3>${auto}</div>
+  <div class="box"><h3>Descargar copia</h3><p>Un archivo .json con todo. Última copia: ${relTime(meta.lastBackup)}.</p><button class="btn" data-act="download">Descargar copia</button></div>
+  <div class="box"><h3>Cargar una copia</h3><p>Une una copia con lo que ya tienes. Si marcas reemplazar, se borra lo actual.</p><label class="row" style="margin-bottom:10px;font-size:15px"><input type="checkbox" id="repl" style="width:20px;height:20px"> Reemplazar todo lo actual</label><button class="btn" data-act="load">Elegir archivo</button></div>
+  <div class="box"><h3>Copiar como texto</h3><p>Tu lista ordenada por categoría y estado, lista para pegar en Discord o en tus notas.</p><button class="btn" data-act="copy">Copiar lista</button></div>`;
+}
+
+/* ---------- toast ---------- */
+let tT;
+function toast(text, act, fn){
+  const t = $('#toast');
+  t.innerHTML = `<span>${esc(text)}</span>${act ? `<button class="link">${esc(act)}</button>` : ''}`;
+  if (act) t.querySelector('button').onclick = () => { fn(); hide(); };
+  function hide(){ try { t.hidePopover(); } catch (e) {} t.classList.remove('on'); }
+  if (typeof t.showPopover === 'function') { try { t.hidePopover(); } catch (e) {} try { t.showPopover(); } catch (e) { t.classList.add('on'); } }
+  else t.classList.add('on');
+  clearTimeout(tT); tT = setTimeout(hide, act ? 7000 : 3200);
+}
+
+/* ---------- eventos ---------- */
+let qT;
+$('#q').addEventListener('input', e => { clearTimeout(qT); qT = setTimeout(() => { ui.q = e.target.value; renderList(); }, 120); });
+$('#q').addEventListener('keydown', e => { if (e.key === 'Escape') { e.target.value = ''; ui.q = ''; renderList(); } });
+$('#sort').value = ui.sort;
+$('#sort').addEventListener('change', e => { ui.sort = e.target.value; savePrefs(); renderList(); });
+function setCat(k){ ui.cat = k; ui.genre = null; savePrefs(); render(); window.scrollTo({top:0}); }
+$('#cats').addEventListener('click', e => { const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat); });
+$('#sts').addEventListener('click', e => { const b = e.target.closest('[data-st]'); if (b) { ui.st = b.dataset.st; renderSts(); renderGens(); renderList(); } });
+$('#gens').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { const g = b.dataset.g || null; ui.genre = ui.genre === g ? null : g; renderGens(); renderList(); } });
+$('#list').addEventListener('click', e => {
+  const c = e.target.closest('.card'); if (c) return openEdit(c.dataset.id);
+  const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat);
+});
+$('#bData').addEventListener('click', () => { if (fh && !fhOk && items.length) reconnect(); else { renderData(); $('#dat').showModal(); } });
+document.addEventListener('click', e => {
+  const b = e.target.closest('[data-act]');
+  if (!b) return;
+  const a = b.dataset.act;
+  if (a === 'add') openAdd('');
+  else if (a === 'addq') openAdd(ui.q);
+  else if (a === 'import') { renderImp(); $('#imp').showModal(); $('#impTx').focus(); }
+  else if (a === 'data') { renderData(); $('#dat').showModal(); }
+  else if (a === 'clear') { ui.q = ''; $('#q').value = ''; ui.genre = null; ui.st = 'todos'; render(); }
+  else if (a === 'manual') { ed.d = {...blank(), title: $('#edQ').value.trim()}; ed.resMode = 'img'; $('#edRes').innerHTML = ''; showForm(); $('#fTitle').focus(); }
+  else if (a === 'closeres') $('#edRes').innerHTML = '';
+  else if (a === 'link') linkFile();
+  else if (a === 'reconnect') reconnect();
+  else if (a === 'download') downloadCopy();
+  else if (a === 'load') { $('#loadIn').dataset.replace = $('#repl') && $('#repl').checked ? '1' : ''; $('#loadIn').click(); }
+  else if (a === 'copy') copyText();
+  else if (a === 'fill') fillCovers();
+  else if (a === 'fillstop') { fill.stop = true; }
+  else if (a === 'filldone') { fill.result = null; renderFill(); }
+  else if (a === 'fillskip') { items.forEach(i => { if (!i.img) tried.add(i.id); }); saveTried(); renderFill(); }
+});
+$('#loadIn').addEventListener('change', e => { const f = e.target.files[0]; if (f) loadCopy(f, e.target.dataset.replace === '1'); e.target.value = ''; });
+document.querySelectorAll('dialog').forEach(d => {
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-close]')) d.close(); });
+});
+$('#ed').addEventListener('close', () => { seq++; });
+$('#edCat').addEventListener('click', e => {
+  const b = e.target.closest('[data-ec]'); if (!b) return;
+  ed.cat = b.dataset.ec; renderEdCat();
+  if (ed.d) renderFSt();
+  if (ed.mode === 'add' && $('#edForm').hidden && $('#edQ').value.trim()) doSearch('full');
+});
+$('#edGo').addEventListener('click', () => doSearch('full'));
+$('#edQ').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); doSearch('full'); } });
+$('#edRes').addEventListener('click', e => { const b = e.target.closest('[data-r]'); if (b) pickRes(+b.dataset.r); });
+$('#edOther').addEventListener('click', () => {
+  if (ed.mode === 'add' && ed.res.length && ed.resMode === 'full') { ed.res = ed.res.filter(r => r.img); ed.resMode = 'img'; renderRes(false); }
+  else doSearch('img', $('#fTitle').value || ed.d.title);
+  $('#edRes').scrollIntoView({block:'nearest'});
+});
+$('#edWiki').addEventListener('click', () => { doSearch('wiki', $('#fTitle').value || ed.d.title); $('#edRes').scrollIntoView({block:'nearest'}); });
+$('#edUrl').addEventListener('click', () => { $('#urlRow').hidden = !$('#urlRow').hidden; if (!$('#urlRow').hidden) $('#urlIn').focus(); });
+function useUrl(){
+  const v = $('#urlIn').value.trim();
+  if (!/^https?:\/\/\S+$/i.test(v)) { edMsg('Pega un enlace que empiece con https://'); return; }
+  ed.d.img = v; renderPv(); $('#urlIn').value = ''; $('#urlRow').hidden = true; edMsg('');
+}
+$('#urlOk').addEventListener('click', useUrl);
+$('#urlIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); useUrl(); } });
+$('#edFile').addEventListener('change', e => { useFile(e.target.files[0]); e.target.value = ''; });
+document.querySelector('label.btn[tabindex]').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); $('#edFile').click(); } });
+$('#ed').addEventListener('paste', e => {
+  if ($('#edForm').hidden) return;
+  const f = [...(e.clipboardData ? e.clipboardData.items : [])].find(x => x.type && x.type.startsWith('image/'));
+  if (f) { e.preventDefault(); useFile(f.getAsFile()); }
+});
+$('#fTitle').addEventListener('input', () => { if (ed.d && !ed.d.img) $('#edImg').dataset.i = initial($('#fTitle').value); });
+$('#fSt').addEventListener('click', e => { const b = e.target.closest('[data-s]'); if (b) { ed.d.st = b.dataset.s; renderFSt(); } });
+$('#fGen').addEventListener('click', e => { const b = e.target.closest('[data-gk]'); if (b) { ed.d.genres.splice(+b.dataset.gk, 1); renderFGen(); } });
+$('#fGenAdd').addEventListener('click', addGenre);
+$('#fGenIn').addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); addGenre(); } });
+$('#fRate').addEventListener('click', e => { const b = e.target.closest('[data-n]'); if (b) { const n = +b.dataset.n; ed.d.rating = ed.d.rating === n ? 0 : n; renderFRate(); } });
+$('#edSave').addEventListener('click', saveEd);
+$('#edDel').addEventListener('click', delEd);
+$('#ed').addEventListener('keydown', e => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey) && !$('#edForm').hidden) { e.preventDefault(); saveEd(); } });
+$('#impCat').addEventListener('click', e => { const b = e.target.closest('[data-ic]'); if (b) { imp.cat = b.dataset.ic; renderImp(); } });
+$('#impSt').addEventListener('click', e => { const b = e.target.closest('[data-is]'); if (b) { imp.st = b.dataset.is; renderImp(); } });
+$('#impGo').addEventListener('click', runImport);
+document.addEventListener('keydown', e => {
+  if (e.key === '/' && !/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName) && !document.querySelector('dialog[open]')) { e.preventDefault(); $('#q').focus(); }
+});
+window.addEventListener('beforeunload', e => { if (imp.running || fill.running) { e.preventDefault(); e.returnValue = ''; } });
+
+/* ---------- arranque ---------- */
+(async () => {
+  let data = await kvGet('datos');
+  if (!data || !Array.isArray(data.items)) { try { data = JSON.parse(localStorage.getItem('mi-estante:datos') || 'null'); } catch (e) { data = null; } }
+  if (data && Array.isArray(data.items)) { items = data.items.map(norm); meta = {...meta, ...(data.meta || {})}; }
+  try {
+    const h = await kvGet('archivo');
+    if (h && typeof h.createWritable === 'function') { fh = h; fhOk = (await h.queryPermission({mode:'readwrite'})) === 'granted'; }
+  } catch (e) { fh = null; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  loaded = true;
+  render();
+})();
+render();
+}
+</script>
+</body>
+</html>
