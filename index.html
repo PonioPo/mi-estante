@@ -133,6 +133,11 @@ main{padding-bottom:80px}
 .ct b{font-weight:800;font-size:15px;line-height:1.25;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .ct small{display:block;color:var(--mute);font-size:13px;line-height:1.35;margin-top:2px}
 .ct .tg{color:#c9bde0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.bnew{left:auto;right:7px;color:#1d1530;background:var(--pink)}
+.ct .newss{color:var(--pink)!important;font-weight:800}
+.ssbox .sslinks{flex:1 1 200px}.ssbox .link{font-size:15px}
+.ssinfo{padding:12px 14px;border-radius:12px;background:var(--card)}.ssinfo p{margin:0 0 6px}.ssinfo p:last-child{margin-bottom:0}.ssinfo .row{margin-top:8px}
+.ssnew{color:var(--pink);font-weight:700}
 .ct .rel{color:var(--lav);font-weight:700;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .stars-s{display:block;color:var(--pink);font-size:12px;letter-spacing:1px;margin-top:2px}
 .stars-s i{font-style:normal;color:#4a3d60}
@@ -152,7 +157,7 @@ main{padding-bottom:80px}
 .fillbox .now{flex:1 1 160px;font-size:14px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 .fillbox .x{margin-inline-start:auto}
 </style>
-<div class="wrap"><div id="relbar" hidden aria-live="polite"></div><div id="fill" hidden aria-live="polite"></div></div>
+<div class="wrap"><div id="ssbar" hidden aria-live="polite"></div><div id="relbar" hidden aria-live="polite"></div><div id="fill" hidden aria-live="polite"></div></div>
 <main class="wrap" id="list" aria-live="polite"></main>
 
 <style>
@@ -243,6 +248,7 @@ textarea.in{min-height:92px;resize:vertical;line-height:1.45}
           <div><label class="lbl" for="fTitle">Título</label><input id="fTitle" class="in"></div>
           <div><label class="lbl" for="fYear">Año</label><input id="fYear" class="in" inputmode="numeric" maxlength="4"></div>
         </div>
+        <div id="fSS" class="frel" hidden></div>
         <div id="fRel" class="frel" hidden></div>
         <span class="lbl">Estado</span><div class="seg" id="fSt"></div>
         <span class="lbl">Géneros</span><div class="gedit" id="fGen"></div>
@@ -388,6 +394,11 @@ let loaded = false;
 try { const p = JSON.parse(localStorage.getItem('mi-estante:prefs') || '{}'); prefs = {...prefs, ...p}; if (p.cat) ui.cat = p.cat; if (p.sort) ui.sort = p.sort; } catch (e) {}
 function savePrefs(){ try { localStorage.setItem('mi-estante:prefs', JSON.stringify({...prefs, cat: ui.cat, sort: ui.sort})); } catch (e) {} }
 
+function normSS(x){
+  if (!x || typeof x !== 'object') return null;
+  const sub = y => y && typeof y === 'object' ? {t: String(y.t || '').slice(0, 200), d: String(y.d || '').slice(0, 10), id: +y.id || 0, n: +y.n || 0} : null;
+  return {src: x.src === 'tvmaze' || x.src === 'anilist' ? x.src : '', id: +x.id || 0, base: +x.base || 0, last: String(x.last || '').slice(0, 200), at: +x.at || 0, chk: +x.chk || 0, none: !!x.none, avail: sub(x.avail), up: sub(x.up)};
+}
 function norm(o){
   const img = typeof o.img === 'string' && /^(https?:\/\/|data:image\/)/.test(o.img) ? o.img.replace(/^http:\/\//, 'https://') : '';
   return {
@@ -406,6 +417,7 @@ function norm(o){
     rel: Array.isArray(o.rel) ? o.rel.filter(r => r && /^Q\d+$/.test(r.q || '')).slice(0, 12).map(r => ({q: r.q, t: String(r.t || '').slice(0, 200), y: String(r.y || '').slice(0, 4), type: r.type === 'serie' ? 'serie' : 'pelicula', kind: RELP.includes(r.kind) ? r.kind : 'saga', w: String(r.w || '').slice(0, 200)})) : [],
     relAt: +o.relAt || 0,
     relV: +o.relV || 0,
+    ss: normSS(o.ss),
     note: String(o.note || '').slice(0, 3000),
     added: +o.added || Date.now(),
     updated: +o.updated || Date.now()
@@ -729,7 +741,8 @@ function cover(i, cls = 'cv'){
 function card(i, showCat){
   const meta2 = [showCat ? catOf(i.cat).one : '', i.year, i.prog].filter(Boolean).join(' · ');
   const rl = relList(i)[0];
-  return `<button class="card" data-id="${esc(i.id)}">${cover(i)}<span class="badge b-${i.st}">${stLabel(i.st, i.cat)}</span></div><div class="ct"><b>${esc(i.title)}</b>${meta2 ? `<small>${esc(meta2)}</small>` : ''}${i.genres.length ? `<small class="tg">${esc(i.genres.slice(0, 3).join(' · '))}</small>` : ''}${i.rating ? `<span class="stars-s" aria-label="${i.rating} de 5">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}${rl ? `<small class="rel">↪ ${esc(relText(rl, i.cat))}</small>` : ''}</div></button>`;
+  const nw = hasNew(i);
+  return `<button class="card" data-id="${esc(i.id)}">${cover(i)}<span class="badge b-${i.st}">${stLabel(i.st, i.cat)}</span>${nw ? '<span class="badge bnew">Nueva</span>' : ''}</div><div class="ct"><b>${esc(i.title)}</b>${nw ? `<small class="newss">✦ ${i.cat === 'manga' ? 'Nueva parte disponible' : 'Nueva temporada disponible'}</small>` : ''}${meta2 ? `<small>${esc(meta2)}</small>` : ''}${i.genres.length ? `<small class="tg">${esc(i.genres.slice(0, 3).join(' · '))}</small>` : ''}${i.rating ? `<span class="stars-s" aria-label="${i.rating} de 5">${'★'.repeat(i.rating)}<i>${'★'.repeat(5 - i.rating)}</i></span>` : ''}${rl ? `<small class="rel">↪ ${esc(relText(rl, i.cat))}</small>` : ''}</div></button>`;
 }
 const HELLO = `<div class="hello">
 <svg viewBox="0 0 440 210" aria-hidden="true">
@@ -903,7 +916,7 @@ function renderBackup(){
   const s = backupState();
   $('#bData').innerHTML = `<span class="dot ${s.cls}"></span>${s.label}`;
 }
-function render(){ buildSagas(); renderTabs(); renderSts(); renderGens(); renderRel(); renderFill(); renderList(); renderBackup(); }
+function render(){ buildSagas(); renderTabs(); renderSts(); renderGens(); renderSSBar(); renderRel(); renderFill(); renderList(); renderBackup(); }
 
 /* ---------- editor ---------- */
 let ed = {mode:'add', id:null, cat:'anime', res:[], resMode:'full', d:null, dupOk:false, delArm:false};
@@ -945,7 +958,7 @@ function showForm(){
   $('#fGroup').hidden = ed.mode !== 'edit';
   $('#fGroup').textContent = g && g.members.length > 1 ? 'Ver su grupo' : 'Hacer grupo';
   $('#fSagaHint').textContent = g && g.members.length > 1 ? `Está en la saga «${g.name}» con ${g.members.length - 1} más.` : d.saga === '-' ? 'Separada de sagas. Escribe un nombre para agruparla.' : 'Si le pones el mismo nombre de saga que a otra, se juntan.';
-  renderPv(); renderFSt(); renderFGen(); renderFRate(); renderFRel();
+  renderPv(); renderFSt(); renderFGen(); renderFRate(); renderFRel(); renderFSS();
 }
 function renderFRel(){
   const box = $('#fRel');
@@ -1024,7 +1037,9 @@ function saveEd(){
   } else {
     const k = items.findIndex(i => i.id === ed.id);
     if (k < 0) return;
-    items[k] = norm({...items[k], ...d, cat: ed.cat, wd: items[k].wd, rel: items[k].rel, relAt: items[k].relAt, updated: Date.now()});
+    const wasDone = items[k].st === 'terminado';
+    items[k] = norm({...items[k], ...d, cat: ed.cat, wd: items[k].wd, rel: items[k].rel, relAt: items[k].relAt, ss: items[k].ss, updated: Date.now()});
+    if (!wasDone) ssReset(items[k]);
     $('#ed').close();
     toast('Cambios guardados');
   }
@@ -1332,6 +1347,156 @@ function addRel(r){
   return n;
 }
 
+/* ---------- temporadas nuevas ---------- */
+const SS_CATS = ['serie', 'anime', 'manga'];
+const AL_FMT = {anime: ['TV', 'TV_SHORT', 'ONA', 'MOVIE'], manga: ['MANGA']};
+const AL_NODE = 'id type format status startDate{year month day} title{romaji english}';
+const AQ_FIND = `query($s:String,$t:MediaType){Page(perPage:8){media(search:$s,type:$t,isAdult:false){${AL_NODE} relations{edges{relationType node{${AL_NODE}}}}}}}`;
+const AQ_ID = `query($id:Int){Media(id:$id){${AL_NODE} relations{edges{relationType node{${AL_NODE}}}}}}`;
+const ALGAP = 2300;
+async function al(query, variables){
+  const go = () => getJSON('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify({query, variables})});
+  let d;
+  try { d = await go(); }
+  catch (e) { if (/HTTP 429/.test(e.message)) { await sleep(65000); d = await go(); } else throw e; }
+  if (!d || !d.data) throw new Error('anilist');
+  return d.data;
+}
+const alTitle = m => (m && m.title && (m.title.english || m.title.romaji)) || '';
+const alDate = sd => sd && sd.year ? [sd.year, sd.month, sd.day].filter(Boolean).map((v, k) => k ? String(v).padStart(2, '0') : String(v)).join('-') : '';
+const alReleased = n => n.status === 'RELEASING' || n.status === 'FINISHED';
+function alSequels(m, cat){
+  const type = cat === 'manga' ? 'MANGA' : 'ANIME';
+  return ((m.relations && m.relations.edges) || []).filter(e => e.relationType === 'SEQUEL' && e.node && e.node.type === type && AL_FMT[cat].includes(e.node.format)).map(e => e.node).sort((a, b) => alDate(a.startDate).localeCompare(alDate(b.startDate)));
+}
+async function ssBaseAL(it){
+  const names = [...new Set([it.alt, it.title].map(x => String(x || '').trim()).filter(Boolean))];
+  let best = null;
+  for (const n of names) {
+    const d = await al(AQ_FIND, {s: n, t: it.cat === 'manga' ? 'MANGA' : 'ANIME'});
+    const res = ((d.Page && d.Page.media) || []).map(m => ({m, title: m.title.romaji || '', sub: m.title.english || '', year: (m.startDate && m.startDate.year) || ''}));
+    const b = pickBest(res, n, it.year);
+    if (b && (!best || b.score > best.score)) best = b;
+    if (best && best.score >= .8) break;
+    await sleep(ALGAP);
+  }
+  if (!best || best.score < .55) return null;
+  let cur = best.r.m, count = 1;
+  const seen = new Set([cur.id]);
+  for (let guard = 0; guard < 15; guard++) {
+    const nxt = alSequels(cur, it.cat).find(n => alReleased(n) && !seen.has(n.id));
+    if (!nxt) break;
+    await sleep(ALGAP);
+    cur = (await al(AQ_ID, {id: nxt.id})).Media;
+    if (!cur) break;
+    seen.add(cur.id); count++;
+  }
+  const up = alSequels(cur, it.cat).find(n => n.status === 'NOT_YET_RELEASED');
+  return {src: 'anilist', id: cur.id, base: count, last: alTitle(cur), avail: null, up: up ? {t: alTitle(up), d: alDate(up.startDate)} : null};
+}
+async function ssCheckAL(it){
+  const m = (await al(AQ_ID, {id: it.ss.id})).Media;
+  if (!m) return;
+  const seqs = alSequels(m, it.cat);
+  const av = seqs.find(alReleased), up = seqs.find(n => n.status === 'NOT_YET_RELEASED');
+  it.ss.avail = av ? {t: alTitle(av), d: alDate(av.startDate), id: av.id} : null;
+  it.ss.up = !av && up ? {t: alTitle(up), d: alDate(up.startDate)} : null;
+}
+function tvCount(seasons){
+  const t = today();
+  const aired = seasons.filter(x => x.premiereDate && x.premiereDate <= t);
+  const now = aired.length ? Math.max(...aired.map(x => x.number)) : 0;
+  const up = seasons.filter(x => x.number > now && (!x.premiereDate || x.premiereDate > t)).sort((a, b) => a.number - b.number)[0] || null;
+  return {now, up, seasons};
+}
+async function ssBaseTV(it){
+  const names = [...new Set([it.alt, it.title].map(x => String(x || '').trim()).filter(Boolean))];
+  let best = null;
+  for (const n of names) {
+    const d = await getJSON('https://api.tvmaze.com/search/shows?q=' + encodeURIComponent(n));
+    const res = (d || []).map(({show: x}) => ({x, title: x.name, sub: '', year: (x.premiered || '').slice(0, 4)}));
+    const b = pickBest(res, n, it.year);
+    if (b && (!best || b.score > best.score)) best = b;
+    if (best && best.score >= .8) break;
+  }
+  if (!best || best.score < .55) return null;
+  const c = tvCount(await getJSON('https://api.tvmaze.com/shows/' + best.r.x.id + '/seasons'));
+  if (!c.now) return null;
+  return {src: 'tvmaze', id: best.r.x.id, base: c.now, last: 'Temporada ' + c.now, avail: null, up: c.up ? {t: 'Temporada ' + c.up.number, d: c.up.premiereDate || '', n: c.up.number} : null};
+}
+async function ssCheckTV(it){
+  const c = tvCount(await getJSON('https://api.tvmaze.com/shows/' + it.ss.id + '/seasons'));
+  const sNow = c.seasons.find(x => x.number === c.now);
+  it.ss.avail = c.now > it.ss.base ? {t: 'Temporada ' + c.now, d: (sNow && sNow.premiereDate) || '', n: c.now} : null;
+  it.ss.up = !it.ss.avail && c.up ? {t: 'Temporada ' + c.up.number, d: c.up.premiereDate || '', n: c.up.number} : null;
+}
+function ssNeeds(i){
+  if (i.st !== 'terminado' || !SS_CATS.includes(i.cat)) return false;
+  if (!i.ss) return true;
+  if (i.ss.none) return Date.now() - i.ss.chk > 30 * 864e5;
+  return Date.now() - i.ss.chk > 20 * 3600e3;
+}
+let ssQ = [], ssRun = false;
+function ssQueue(){
+  items.filter(ssNeeds).forEach(i => { if (!ssQ.includes(i.id)) ssQ.push(i.id); });
+  ssWorker();
+}
+async function ssWorker(){
+  if (ssRun || !ssQ.length) return;
+  ssRun = true;
+  let fails = 0, changed = 0;
+  while (ssQ.length) {
+    while (fill.running) await sleep(5000);
+    const it = items.find(x => x.id === ssQ[0]);
+    ssQ.shift();
+    if (!it || !ssNeeds(it)) continue;
+    try {
+      if (!it.ss || it.ss.none) {
+        const b = it.cat === 'serie' ? await ssBaseTV(it) : await ssBaseAL(it);
+        it.ss = normSS(b ? {...b, at: Date.now(), chk: Date.now()} : {none: true, at: Date.now(), chk: Date.now()});
+      } else {
+        if (it.cat === 'serie') await ssCheckTV(it); else await ssCheckAL(it);
+        it.ss.chk = Date.now();
+      }
+      changed++; fails = 0;
+      if (changed % 4 === 0) { save(); render(); }
+    } catch (e) { console.warn(e); if (++fails >= 3) ssQ = []; }
+    await sleep(it.cat === 'serie' ? 700 : ALGAP);
+  }
+  ssRun = false;
+  if (changed) { save(); render(); }
+}
+function ssReset(it){ if (it.st === 'terminado') { it.ss = null; setTimeout(ssQueue, 1500); } }
+const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
+function fmtDay(d){
+  if (!d) return '';
+  const [y, m, dd] = String(d).split('-');
+  return [dd ? +dd : '', m ? MES[+m - 1] : '', y].filter(Boolean).join(' ');
+}
+const fmtTs = t => t ? fmtDay(new Date(t).getFullYear() + '-' + String(new Date(t).getMonth() + 1).padStart(2, '0') + '-' + String(new Date(t).getDate()).padStart(2, '0')) : '';
+const hasNew = i => i.st === 'terminado' && i.ss && i.ss.avail;
+let ssHide = new Set();
+try { ssHide = new Set(JSON.parse(localStorage.getItem('mi-estante:sshide') || '[]')); } catch (e) {}
+function renderSSBar(){
+  const B = $('#ssbar');
+  const list = items.filter(i => hasNew(i) && !ssHide.has(i.id + '|' + i.ss.avail.t));
+  B.hidden = !list.length;
+  B.innerHTML = list.length ? `<div class="fillbox ssbox"><b>✦ ${list.length === 1 ? 'Hay algo nuevo en' : `Hay algo nuevo en ${list.length} títulos:`}</b><span class="sslinks">${list.slice(0, 8).map(i => `<button class="link" data-ssopen="${esc(i.id)}">${esc(i.title)}</button>`).join(', ')}${list.length > 8 ? '…' : ''}</span><button class="x" data-act="sshide" aria-label="Ocultar aviso">×</button></div>` : '';
+}
+function renderFSS(){
+  const box = $('#fSS');
+  const it = ed.mode === 'edit' ? items.find(x => x.id === ed.id) : null;
+  if (!it || !SS_CATS.includes(it.cat) || it.st !== 'terminado') { box.hidden = true; box.innerHTML = ''; return; }
+  const ss = it.ss, unit = it.cat === 'manga' ? 'parte' : 'temporada';
+  let h;
+  if (!ss) h = `<p>Voy a anotar hasta dónde llega hoy para avisarte cuando salga una ${unit} nueva.</p>`;
+  else if (ss.none) h = `<p class="muted">No encontré información de ${unit}s para este título.</p>`;
+  else if (ss.avail) h = `<p class="ssnew">✦ Ya salió: <b>${esc(ss.avail.t)}</b>${ss.avail.d ? ` (${esc(fmtDay(ss.avail.d))})` : ''}</p><p>Tú viste hasta: <b>${esc(ss.last)}</b> · anotado el ${esc(fmtTs(ss.at))}</p><div class="row"><button class="btn sm pri" data-ss="start">La empiezo</button><button class="btn sm" data-ss="seen">Ya la vi</button></div>`;
+  else h = `<p>Viste hasta: <b>${esc(ss.last)}</b> · anotado el ${esc(fmtTs(ss.at))}</p>${ss.up ? `<p class="muted">Próximamente: ${esc(ss.up.t)}${ss.up.d ? ` (${esc(fmtDay(ss.up.d))})` : ' (sin fecha)'}. Te aviso cuando salga.</p>` : `<p class="muted">Te aviso si sale una ${unit} nueva.</p>`}`;
+  box.hidden = false;
+  box.innerHTML = `<span class="lbl">${it.cat === 'manga' ? 'Continuaciones' : 'Temporadas'}</span><div class="ssinfo">${h}</div>`;
+}
+
 /* ---------- buzón: títulos que Claude deja en inbox.json ---------- */
 async function checkInbox(){
   if (location.protocol === 'file:') return;
@@ -1350,7 +1515,7 @@ async function checkInbox(){
     const n = norm({id: uid(), title: x.title, alt: x.alt, year: x.year, cat: x.cat, st: x.st, genres: x.genres, note: x.note, prog: x.prog, saga: x.saga, added: Date.now(), updated: Date.now()});
     const a = [n.title, n.alt].filter(Boolean).map(fold);
     const ex = items.find(o => o.cat === n.cat && [o.title, o.alt].filter(Boolean).some(t => a.includes(fold(t))));
-    if (ex) { if (ex.st !== n.st) { ex.st = n.st; ex.updated = Date.now(); moved.push(ex.title); } if (n.prog && ex.prog !== n.prog) { ex.prog = n.prog; edited++; } return; }
+    if (ex) { if (ex.st !== n.st) { ex.st = n.st; ex.updated = Date.now(); moved.push(ex.title); if (n.st === 'terminado') ex.ss = null; } if (n.prog && ex.prog !== n.prog) { ex.prog = n.prog; edited++; } return; }
     items.push(n); added.push(n);
   });
   try { localStorage.setItem('mi-estante:inbox', JSON.stringify([...done])); } catch (e) {}
@@ -1478,6 +1643,7 @@ $('#list').addEventListener('click', e => {
   const c = e.target.closest('.card'); if (c) return openEdit(c.dataset.id);
   const b = e.target.closest('[data-cat]'); if (b) setCat(b.dataset.cat);
 });
+$('#ssbar').addEventListener('click', e => { const b = e.target.closest('[data-ssopen]'); if (b) openEdit(b.dataset.ssopen); });
 $('#bData').addEventListener('click', () => { if (fh && !fhOk && items.length) reconnect(); else { renderData(); $('#dat').showModal(); } });
 document.addEventListener('click', e => {
   const b = e.target.closest('[data-act]');
@@ -1497,6 +1663,7 @@ document.addEventListener('click', e => {
   else if (a === 'copy') copyText();
   else if (a === 'fill') fillCovers();
   else if (a === 'relstop') { relQ = []; }
+  else if (a === 'sshide') { items.forEach(i => { if (hasNew(i)) ssHide.add(i.id + '|' + i.ss.avail.t); }); try { localStorage.setItem('mi-estante:sshide', JSON.stringify([...ssHide])); } catch (e) {} renderSSBar(); }
   else if (a === 'relundo') undoRel();
   else if (a === 'reldone') { relResult = null; renderRel(); }
   else if (a === 'fillstop') { fill.stop = true; }
@@ -1555,6 +1722,20 @@ $('#fGroup').addEventListener('click', () => {
   ed.back = null; $('#ed').close();
   openSaga(it.id);
 });
+$('#fSS').addEventListener('click', e => {
+  const b = e.target.closest('[data-ss]'); if (!b) return;
+  const it = items.find(x => x.id === ed.id); if (!it || !it.ss || !it.ss.avail) return;
+  const av = it.ss.avail;
+  if (b.dataset.ss === 'start') {
+    it.st = 'actual'; it.prog = av.t + (it.cat === 'manga' ? ': cap. 1' : ': ep. 1'); it.updated = Date.now();
+    ed.d.st = it.st; ed.d.prog = it.prog;
+    save(); render(); $('#ed').close(); toast(`${it.title} pasó a ${stLabel('actual', it.cat)}`);
+  } else {
+    it.prog = 'Vista hasta ' + av.t; it.ss = null; it.updated = Date.now();
+    save(); render(); renderFSS(); $('#fProg').value = it.prog; ed.d.prog = it.prog;
+    setTimeout(ssQueue, 500);
+  }
+});
 $('#fRel').addEventListener('click', e => {
   const o = e.target.closest('[data-relopen]');
   if (o) { const id = o.dataset.relopen; $('#ed').close(); openEdit(id); return; }
@@ -1598,7 +1779,9 @@ $('#sgList').addEventListener('click', e => {
 $('#sgList').addEventListener('change', e => {
   const sel = e.target.closest('[data-sid]'); if (!sel) return;
   const it = items.find(i => i.id === sel.dataset.sid); if (!it) return;
+  const wasDone = it.st === 'terminado';
   it.st = sel.value; it.updated = Date.now();
+  if (!wasDone) ssReset(it);
   save(); render(); renderSaga();
 });
 $('#sgRenBtn').addEventListener('click', () => {
@@ -1657,7 +1840,9 @@ window.addEventListener('beforeunload', e => { if (imp.running) { e.preventDefau
   render();
   const pend = items.filter(needsRel).map(i => i.id);
   if (pend.length) setTimeout(() => queueRel(pend, pend.length > 3), 1200);
-  checkInbox();
+  await checkInbox();
+  setTimeout(ssQueue, 4000);
+  setInterval(ssQueue, 6 * 3600e3);
 })();
 render();
 }
