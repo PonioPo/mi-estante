@@ -794,6 +794,62 @@
    "cat": "anime",
    "st": "pendiente",
    "year": "2026"
+  },
+  {
+   "id": "2026-12-10-104",
+   "title": "Vinland Saga",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2019",
+   "prog": "Ep. 16"
+  },
+  {
+   "id": "2026-12-10-105",
+   "title": "To Your Eternity",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2021",
+   "alt": "Fumetsu no Anata e",
+   "prog": "Ep. 7"
+  },
+  {
+   "id": "2026-12-10-106",
+   "title": "Sket Dance",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2011"
+  },
+  {
+   "id": "2026-12-10-107",
+   "title": "Scissor Seven",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2018",
+   "alt": "Cike Wu Liuqi"
+  },
+  {
+   "id": "2026-12-10-108",
+   "title": "Durarara!!",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2010"
+  },
+  {
+   "id": "2026-12-10-109",
+   "title": "The Legendary Hero Is Dead!",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2023",
+   "alt": "Yuusha ga Shinda!"
+  },
+  {
+   "id": "2026-12-10-110",
+   "title": "Kaguya-sama: Love Is War",
+   "cat": "anime",
+   "st": "actual",
+   "year": "2019",
+   "alt": "Kaguya-sama wa Kokurasetai",
+   "prog": "Temporada 2, ep. 2"
   }
  ]
 }
