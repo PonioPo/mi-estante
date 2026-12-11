@@ -701,7 +701,7 @@ const inScope = i => (ui.cat === 'todo' || i.cat === ui.cat);
 function visible(){
   const words = fold(ui.q).split(/\s+/).filter(Boolean);
   return items.filter(i => inScope(i) && (ui.st === 'todos' || i.st === ui.st) && (!ui.genre || i.genres.includes(ui.genre)) &&
-    (!words.length || (h => words.every(w => h.includes(w)))(fold([i.title, i.alt, i.genres.join(' '), i.note, i.year, sagaNameOf(i)].join(' ')))));
+    (!words.length || (h => words.every(w => h.includes(w)))(fold([i.title, i.alt, i.genres.join(' '), i.note, i.prog, i.year, sagaNameOf(i)].join(' ')))));
 }
 function renderTabs(){
   const cnt = k => k === 'todo' ? items.length : items.filter(i => i.cat === k).length;
@@ -1344,21 +1344,23 @@ async function checkInbox(){
   const fresh = list.filter(x => x && x.id && x.title && !done.has(String(x.id)));
   if (!fresh.length) return;
   const added = [], moved = [];
+  let edited = 0;
   fresh.forEach(x => {
     done.add(String(x.id));
     const n = norm({id: uid(), title: x.title, alt: x.alt, year: x.year, cat: x.cat, st: x.st, genres: x.genres, note: x.note, prog: x.prog, saga: x.saga, added: Date.now(), updated: Date.now()});
     const a = [n.title, n.alt].filter(Boolean).map(fold);
     const ex = items.find(o => o.cat === n.cat && [o.title, o.alt].filter(Boolean).some(t => a.includes(fold(t))));
-    if (ex) { if (ex.st !== n.st) { ex.st = n.st; ex.updated = Date.now(); moved.push(ex.title); } if (n.prog) ex.prog = n.prog; return; }
+    if (ex) { if (ex.st !== n.st) { ex.st = n.st; ex.updated = Date.now(); moved.push(ex.title); } if (n.prog && ex.prog !== n.prog) { ex.prog = n.prog; edited++; } return; }
     items.push(n); added.push(n);
   });
   try { localStorage.setItem('mi-estante:inbox', JSON.stringify([...done])); } catch (e) {}
-  if (!added.length && !moved.length) return;
+  if (!added.length && !moved.length && !edited) return;
   save(); render();
   const parts = [];
   if (added.length) parts.push(added.length > 5 ? `Agregué ${added.length} títulos nuevos` : `Agregué ${added.map(x => x.title).join(', ')}`);
   if (moved.length) parts.push(moved.length > 5 ? `cambié de estado ${moved.length}` : `cambié de estado ${moved.join(', ')}`);
-  toast(parts.join(' · '));
+  if (edited) parts.push(`actualicé el progreso de ${edited}`);
+  toast(parts.join(' · ').replace(/^./, c => c.toUpperCase()));
   if (added.length) { fillCovers(); queueRel(added.map(x => x.id), added.length > 3); }
 }
 
