@@ -947,6 +947,130 @@
    "cat": "manga",
    "st": "terminado",
    "year": "2018"
+  },
+  {
+   "id": "2026-12-10-125",
+   "title": "Gachiakuta",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2022"
+  },
+  {
+   "id": "2026-12-10-126",
+   "title": "Uzugami",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-127",
+   "title": "Gokurakugai",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2022"
+  },
+  {
+   "id": "2026-12-10-128",
+   "title": "Pumpkin Night",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2016"
+  },
+  {
+   "id": "2026-12-10-129",
+   "title": "Centuria",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-130",
+   "title": "Lili-Men",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-131",
+   "title": "Homunculus",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2003"
+  },
+  {
+   "id": "2026-12-10-132",
+   "title": "Grimace",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-133",
+   "title": "Hige Shimai",
+   "cat": "manga",
+   "st": "actual",
+   "prog": "Cap. 1"
+  },
+  {
+   "id": "2026-12-10-134",
+   "title": "Multiple Personality Detective Psycho",
+   "cat": "manga",
+   "st": "actual",
+   "alt": "Tajuu Jinkaku Tantei Psycho",
+   "year": "1997",
+   "prog": "Cap. 1"
+  },
+  {
+   "id": "2026-12-10-135",
+   "title": "Pygmalion",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-136",
+   "title": "Zom 100",
+   "cat": "manga",
+   "st": "actual",
+   "alt": "Zom 100: Zombie ni Naru made ni Shitai 100 no Koto",
+   "year": "2018"
+  },
+  {
+   "id": "2026-12-10-137",
+   "title": "Senki Survival Saga",
+   "cat": "manga",
+   "st": "actual",
+   "alt": "Senki Survival Saga - Isekai no Unmei wo Kaketa Mujintou Fujun Iseikouyu",
+   "prog": "Cap. 1"
+  },
+  {
+   "id": "2026-12-10-138",
+   "title": "Tougen Anki",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2020"
+  },
+  {
+   "id": "2026-12-10-139",
+   "title": "Koko wa Ima kara Rinri desu",
+   "cat": "manga",
+   "st": "actual",
+   "prog": "Cap. 5"
+  },
+  {
+   "id": "2026-12-10-140",
+   "title": "Wild Strawberry",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-141",
+   "title": "Jinmen",
+   "cat": "manga",
+   "st": "actual"
+  },
+  {
+   "id": "2026-12-10-142",
+   "title": "Choujin X",
+   "cat": "manga",
+   "st": "actual",
+   "year": "2021",
+   "prog": "Cap. 78"
   }
  ]
 }
