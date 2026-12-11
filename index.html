@@ -1332,6 +1332,36 @@ function addRel(r){
   return n;
 }
 
+/* ---------- buzón: títulos que Claude deja en inbox.json ---------- */
+async function checkInbox(){
+  if (location.protocol === 'file:') return;
+  let d;
+  try { const r = await fetch('inbox.json?t=' + Date.now(), {cache: 'no-store'}); if (!r.ok) return; d = await r.json(); } catch (e) { return; }
+  const list = Array.isArray(d) ? d : d && d.items;
+  if (!Array.isArray(list)) return;
+  let done;
+  try { done = new Set(JSON.parse(localStorage.getItem('mi-estante:inbox') || '[]')); } catch (e) { done = new Set(); }
+  const fresh = list.filter(x => x && x.id && x.title && !done.has(String(x.id)));
+  if (!fresh.length) return;
+  const added = [], moved = [];
+  fresh.forEach(x => {
+    done.add(String(x.id));
+    const n = norm({id: uid(), title: x.title, alt: x.alt, year: x.year, cat: x.cat, st: x.st, genres: x.genres, note: x.note, saga: x.saga, added: Date.now(), updated: Date.now()});
+    const a = [n.title, n.alt].filter(Boolean).map(fold);
+    const ex = items.find(o => o.cat === n.cat && [o.title, o.alt].filter(Boolean).some(t => a.includes(fold(t))));
+    if (ex) { if (ex.st !== n.st) { ex.st = n.st; ex.updated = Date.now(); moved.push(ex.title); } return; }
+    items.push(n); added.push(n);
+  });
+  try { localStorage.setItem('mi-estante:inbox', JSON.stringify([...done])); } catch (e) {}
+  if (!added.length && !moved.length) return;
+  save(); render();
+  const parts = [];
+  if (added.length) parts.push(`Agregué ${added.map(x => x.title).join(', ')}`);
+  if (moved.length) parts.push(`cambié de estado ${moved.join(', ')}`);
+  toast(parts.join(' · '));
+  if (added.length) { fillCovers(); queueRel(added.map(x => x.id), added.length > 3); }
+}
+
 /* ---------- portadas que faltan ---------- */
 let tried = new Set();
 try { tried = new Set(JSON.parse(localStorage.getItem('mi-estante:tried') || '[]')); } catch (e) {}
@@ -1625,6 +1655,7 @@ window.addEventListener('beforeunload', e => { if (imp.running) { e.preventDefau
   render();
   const pend = items.filter(needsRel).map(i => i.id);
   if (pend.length) setTimeout(() => queueRel(pend, pend.length > 3), 1200);
+  checkInbox();
 })();
 render();
 }

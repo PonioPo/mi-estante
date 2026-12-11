@@ -1,0 +1,8 @@
+{
+ "nota": "Buzón de Mi Estante: Claude deja aquí títulos para agregar. Cada uno se agrega una sola vez al recargar la página.",
+ "items": [
+  {"id": "2026-12-10-1", "title": "The Amateur", "year": "2025", "cat": "pelicula", "st": "actual", "genres": ["Suspenso", "Acción", "Espionaje"]},
+  {"id": "2026-12-10-2", "title": "21 Jump Street", "year": "2012", "cat": "pelicula", "st": "actual", "genres": ["Comedia", "Acción", "Crimen"]},
+  {"id": "2026-12-10-3", "title": "Paul", "year": "2011", "cat": "pelicula", "st": "actual", "genres": ["Comedia", "Ciencia ficción", "Aventura"]}
+ ]
+}
