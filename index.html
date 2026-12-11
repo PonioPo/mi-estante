@@ -588,7 +588,14 @@ function jsonp(url){
 }
 const FMT = {TV:'Serie', TV_SHORT:'Serie corta', MOVIE:'Película', SPECIAL:'Especial', OVA:'OVA', ONA:'ONA', MUSIC:'Música', MANGA:'Manga', NOVEL:'Novela ligera', ONE_SHOT:'One shot'};
 const AQ = 'query($s:String,$t:MediaType){Page(perPage:10){media(search:$s,type:$t,isAdult:false){title{romaji english}coverImage{extraLarge large}genres tags{name rank category isMediaSpoiler}startDate{year}format countryOfOrigin}}}';
+let alNext = 0;
+async function alSlot(){
+  const now = Date.now(), wait = Math.max(0, alNext - now);
+  alNext = Math.max(now, alNext) + 2100;
+  if (wait) await sleep(wait);
+}
 async function anilist(q, type){
+  await alSlot();
   const d = await getJSON('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify({query: AQ, variables:{s:q, t:type}})});
   return ((d.data && d.data.Page && d.data.Page.media) || []).map(m => {
     const ro = m.title.romaji || '', en = m.title.english || '';
@@ -1356,7 +1363,7 @@ const AQ_ID = `query($id:Int){Media(id:$id){${AL_NODE} relations{edges{relationT
 const ALGAP = 2300;
 const SS_V = 2;
 async function al(query, variables){
-  const go = () => getJSON('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify({query, variables})});
+  const go = async () => { await alSlot(); return getJSON('https://graphql.anilist.co', {method:'POST', headers:{'Content-Type':'application/json', Accept:'application/json'}, body: JSON.stringify({query, variables})}); };
   let d;
   try { d = await go(); }
   catch (e) { if (/HTTP 429/.test(e.message)) { await sleep(65000); d = await go(); } else throw e; }
@@ -1416,7 +1423,6 @@ async function ssBaseAL(it){
     const b = pickBest(res, n, it.year);
     if (b && (!best || b.score > best.score)) best = b;
     if (best && best.score >= .8) break;
-    await sleep(ALGAP);
   }
   if (!best || best.score < .55) return null;
   let cur = best.r.m;
@@ -1424,7 +1430,6 @@ async function ssBaseAL(it){
   for (let guard = 0; guard < 15; guard++) {
     const nxt = alSequels(cur, it.cat).find(n => alReleased(n) && !seen.has(n.id));
     if (!nxt) break;
-    await sleep(ALGAP);
     cur = (await al(AQ_ID, {id: nxt.id})).Media;
     if (!cur) break;
     chain.push(cur); seen.add(cur.id);
@@ -1452,7 +1457,7 @@ async function ssCheckAL(it){
     return;
   }
   let tvNode = ss.tv === m.id ? m : null;
-  if (!tvNode && ss.tv) { await sleep(ALGAP); tvNode = (await al(AQ_ID, {id: ss.tv})).Media; }
+  if (!tvNode && ss.tv) tvNode = (await al(AQ_ID, {id: ss.tv})).Media;
   if (tvNode) {
     const ep = alAired(tvNode);
     if (ep > ss.e) ss.avail = {kind: 'eps', t: `Capítulos nuevos: ya va en el ${ep}`, s: ss.s, e: ep};
@@ -1501,9 +1506,12 @@ function ssNeeds(i){
   if (i.ss.none) return Date.now() - i.ss.chk > 30 * 864e5;
   return Date.now() - i.ss.chk > 20 * 3600e3;
 }
-let ssQ = [], ssRun = false;
+let ssQ = [], ssRun = false, ssStat = {done: 0, total: 0, now: ''};
 function ssQueue(){
-  items.filter(ssNeeds).forEach(i => { if (!ssQ.includes(i.id)) ssQ.push(i.id); });
+  const fresh = items.filter(ssNeeds).map(i => i.id).filter(id => !ssQ.includes(id));
+  if (!fresh.length) return;
+  fresh.sort((a, b) => (items.find(x => x.id === a).ss ? 1 : 0) - (items.find(x => x.id === b).ss ? 1 : 0));
+  ssQ.push(...fresh); ssStat.total += fresh.length;
   ssWorker();
 }
 async function ssWorker(){
@@ -1511,10 +1519,11 @@ async function ssWorker(){
   ssRun = true;
   let fails = 0, changed = 0;
   while (ssQ.length) {
-    while (fill.running) await sleep(5000);
     const it = items.find(x => x.id === ssQ[0]);
     ssQ.shift();
+    ssStat.done++;
     if (!it || !ssNeeds(it)) continue;
+    ssStat.now = it.title; renderSSBar();
     try {
       if (!it.ss || it.ss.none || it.ss.v !== SS_V) {
         const b = it.cat === 'serie' ? await ssBaseTV(it) : await ssBaseAL(it);
@@ -1526,11 +1535,15 @@ async function ssWorker(){
       }
       changed++; fails = 0;
       if (changed % 4 === 0) { save(); render(); }
-    } catch (e) { console.warn(e); if (++fails >= 3) ssQ = []; }
-    await sleep(it.cat === 'serie' ? 700 : ALGAP);
+    } catch (e) {
+      console.warn(e);
+      if (++fails >= 3) { ssQ = []; setTimeout(ssQueue, 10 * 60e3); }
+    }
+    if (it.cat === 'serie') await sleep(700);
   }
   ssRun = false;
-  if (changed) { save(); render(); }
+  ssStat = {done: 0, total: 0, now: ''};
+  save(); render();
 }
 function ssReset(it){ if (it.st === 'terminado') { it.ss = null; setTimeout(ssQueue, 1500); } }
 const MES = ['ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
@@ -1545,6 +1558,11 @@ let ssHide = new Set();
 try { ssHide = new Set(JSON.parse(localStorage.getItem('mi-estante:sshide') || '[]')); } catch (e) {}
 function renderSSBar(){
   const B = $('#ssbar');
+  if (ssRun && ssStat.total > 2) {
+    B.hidden = false;
+    B.innerHTML = `<div class="fillbox"><b>Anotando temporadas y capítulos… ${Math.min(ssStat.done, ssStat.total)} de ${ssStat.total}</b><div class="bar"><i style="width:${Math.min(100, ssStat.done / ssStat.total * 100)}%"></i></div><span class="muted now">${esc(ssStat.now)}</span></div>`;
+    return;
+  }
   const list = items.filter(i => hasNew(i) && !ssHide.has(i.id + '|' + i.ss.avail.t));
   B.hidden = !list.length;
   B.innerHTML = list.length ? `<div class="fillbox ssbox"><b>✦ ${list.length === 1 ? 'Hay algo nuevo en' : `Hay algo nuevo en ${list.length} títulos:`}</b><span class="sslinks">${list.slice(0, 8).map(i => `<button class="link" data-ssopen="${esc(i.id)}">${esc(i.title)}</button>`).join(', ')}${list.length > 8 ? '…' : ''}</span><button class="x" data-act="sshide" aria-label="Ocultar aviso">×</button></div>` : '';
@@ -1556,7 +1574,7 @@ function renderFSS(){
   const ss = it.ss, manga = it.cat === 'manga';
   const verb = manga ? 'Leíste hasta' : 'Te quedaste en';
   let h;
-  if (!ss || (!ss.none && ss.v !== SS_V)) h = `<p>Estoy anotando hasta dónde llega hoy para avisarte cuando salga algo nuevo.</p>`;
+  if (!ss || (!ss.none && ss.v !== SS_V)) { const pos = ssQ.indexOf(it.id); h = `<p>Estoy anotando hasta dónde llega hoy para avisarte cuando salga algo nuevo.</p>${ssRun ? `<p class="muted">${pos >= 0 ? `Le faltan ${pos + 1} en la fila.` : 'Va ahora mismo.'}</p>` : ''}`; }
   else if (ss.none) h = `<p class="muted">No encontré información de ${manga ? 'capítulos' : 'temporadas'} para este título.</p>`;
   else {
     const label = ssLabel(it, ss);
@@ -1616,6 +1634,7 @@ async function fillCovers(){
     fill.now = it.title; renderFill();
     const {best, slow} = await autoFind(it.cat, it);
     tried.add(it.id);
+    if (fill.done % 5 === 0) saveTried();
     const cur = items.find(i => i.id === it.id);
     if (cur && !cur.img && best && best.r.img && best.score >= .5) {
       cur.img = best.r.img;
@@ -1913,8 +1932,8 @@ window.addEventListener('beforeunload', e => { if (imp.running) { e.preventDefau
   render();
   const pend = items.filter(needsRel).map(i => i.id);
   if (pend.length) setTimeout(() => queueRel(pend, pend.length > 3), 1200);
-  await checkInbox();
-  setTimeout(ssQueue, 4000);
+  try { await checkInbox(); } catch (e) { console.warn(e); }
+  setTimeout(ssQueue, 3000);
   setInterval(ssQueue, 6 * 3600e3);
 })();
 render();
