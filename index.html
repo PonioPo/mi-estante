@@ -1356,8 +1356,8 @@ async function checkInbox(){
   if (!added.length && !moved.length) return;
   save(); render();
   const parts = [];
-  if (added.length) parts.push(`Agregué ${added.map(x => x.title).join(', ')}`);
-  if (moved.length) parts.push(`cambié de estado ${moved.join(', ')}`);
+  if (added.length) parts.push(added.length > 5 ? `Agregué ${added.length} títulos nuevos` : `Agregué ${added.map(x => x.title).join(', ')}`);
+  if (moved.length) parts.push(moved.length > 5 ? `cambié de estado ${moved.length}` : `cambié de estado ${moved.join(', ')}`);
   toast(parts.join(' · '));
   if (added.length) { fillCovers(); queueRel(added.map(x => x.id), added.length > 3); }
 }
@@ -1388,7 +1388,7 @@ async function fillCovers(){
     }
     fill.done++;
     renderFill();
-    await sleep(slow ? 3000 : 350);
+    await sleep(slow ? 3000 : (it.cat === 'anime' || it.cat === 'manga') ? 1300 : 350);
     if (!todo.length && !fill.stop) {
       const more = items.filter(i => !i.img && !tried.has(i.id));
       todo.push(...more); fill.total += more.length;
