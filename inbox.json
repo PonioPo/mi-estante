@@ -1984,6 +1984,56 @@
    "st": "terminado",
    "year": "2024",
    "prog": "Temporada 2"
+  },
+  {
+   "id": "2026-12-11-276",
+   "title": "Haunted Hotel",
+   "cat": "serie",
+   "st": "actual",
+   "year": "2025",
+   "prog": "No recuerdo dónde me quedé",
+   "alt": "El hotel embrujado"
+  },
+  {
+   "id": "2026-12-11-277",
+   "title": "The Bear",
+   "cat": "serie",
+   "st": "actual",
+   "year": "2022",
+   "prog": "No recuerdo dónde me quedé"
+  },
+  {
+   "id": "2026-12-11-278",
+   "title": "Pluribus",
+   "cat": "serie",
+   "st": "actual",
+   "year": "2025",
+   "prog": "No recuerdo dónde me quedé"
+  },
+  {
+   "id": "2026-12-11-279",
+   "title": "Los Soprano",
+   "cat": "serie",
+   "st": "actual",
+   "year": "1999",
+   "prog": "Temporada 5, ep. 13",
+   "alt": "The Sopranos"
+  },
+  {
+   "id": "2026-12-11-280",
+   "title": "Dark",
+   "cat": "serie",
+   "st": "actual",
+   "year": "2017",
+   "prog": "No recuerdo dónde me quedé"
+  },
+  {
+   "id": "2026-12-11-281",
+   "title": "Dexter",
+   "cat": "serie",
+   "st": "actual",
+   "year": "2006",
+   "prog": "No recuerdo dónde me quedé"
   }
  ]
 }
