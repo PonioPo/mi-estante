@@ -1828,6 +1828,162 @@
    "title": "Animal Human",
    "cat": "manga",
    "st": "pendiente"
+  },
+  {
+   "id": "2026-12-11-256",
+   "title": "Moral Orel",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2005",
+   "prog": "Completa"
+  },
+  {
+   "id": "2026-12-11-257",
+   "title": "Dept. Q",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2025"
+  },
+  {
+   "id": "2026-12-11-258",
+   "title": "Peaky Blinders",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2013"
+  },
+  {
+   "id": "2026-12-11-259",
+   "title": "El Estudio",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2025",
+   "alt": "The Studio"
+  },
+  {
+   "id": "2026-12-11-260",
+   "title": "Severance",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2022"
+  },
+  {
+   "id": "2026-12-11-261",
+   "title": "Better Call Saul",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2015"
+  },
+  {
+   "id": "2026-12-11-262",
+   "title": "The Office",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2005"
+  },
+  {
+   "id": "2026-12-11-263",
+   "title": "Game of Thrones",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2011"
+  },
+  {
+   "id": "2026-12-11-264",
+   "title": "Mr. Robot",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2015"
+  },
+  {
+   "id": "2026-12-11-265",
+   "title": "Barry",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2018"
+  },
+  {
+   "id": "2026-12-11-266",
+   "title": "Smiling Friends",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2020",
+   "prog": "Temporada 3"
+  },
+  {
+   "id": "2026-12-11-267",
+   "title": "Rick and Morty",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2013",
+   "prog": "Temporada 9"
+  },
+  {
+   "id": "2026-12-11-268",
+   "title": "Fallout",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2024",
+   "prog": "Temporada 2"
+  },
+  {
+   "id": "2026-12-11-269",
+   "title": "Task: Unidad Especial",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2025",
+   "alt": "Task"
+  },
+  {
+   "id": "2026-12-11-270",
+   "title": "El Eternauta",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2025",
+   "alt": "The Eternaut",
+   "prog": "Temporada 1"
+  },
+  {
+   "id": "2026-12-11-271",
+   "title": "Breaking Bad",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2008",
+   "prog": "Completa"
+  },
+  {
+   "id": "2026-12-11-272",
+   "title": "Bebé reno",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2024",
+   "alt": "Baby Reindeer",
+   "prog": "Completa"
+  },
+  {
+   "id": "2026-12-11-273",
+   "title": "Efectos colaterales",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2025",
+   "alt": "Common Side Effects",
+   "prog": "Temporada 1"
+  },
+  {
+   "id": "2026-12-11-274",
+   "title": "La maldición de Widow's Bay",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2026",
+   "alt": "Widow's Bay",
+   "prog": "Temporada 1"
+  },
+  {
+   "id": "2026-12-11-275",
+   "title": "Ted",
+   "cat": "serie",
+   "st": "terminado",
+   "year": "2024",
+   "prog": "Temporada 2"
   }
  ]
 }

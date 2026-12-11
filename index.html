@@ -397,7 +397,7 @@ function savePrefs(){ try { localStorage.setItem('mi-estante:prefs', JSON.string
 function normSS(x){
   if (!x || typeof x !== 'object') return null;
   const sub = y => y && typeof y === 'object' ? {t: String(y.t || '').slice(0, 200), d: String(y.d || '').slice(0, 10), id: +y.id || 0, s: +y.s || 0, e: +y.e || 0, kind: ['season', 'eps', 'ch', 'sequel', 'movie'].includes(y.kind) ? y.kind : 'season'} : null;
-  return {v: +x.v || 1, src: x.src === 'tvmaze' || x.src === 'anilist' ? x.src : '', id: +x.id || 0, tv: +x.tv || 0, md: String(x.md || '').slice(0, 60), s: +x.s || 0, e: +x.e || 0, ttl: String(x.ttl || '').slice(0, 200), chain: +x.chain || 0, mv: String(x.mv || '').slice(0, 200), at: +x.at || 0, chk: +x.chk || 0, none: !!x.none, avail: sub(x.avail), up: sub(x.up)};
+  return {v: +x.v || 1, src: x.src === 'tvmaze' || x.src === 'anilist' ? x.src : '', id: +x.id || 0, tv: +x.tv || 0, md: String(x.md || '').slice(0, 60), s: +x.s || 0, e: +x.e || 0, ttl: String(x.ttl || '').slice(0, 200), chain: +x.chain || 0, mv: String(x.mv || '').slice(0, 200), nx: sub(x.nx), at: +x.at || 0, chk: +x.chk || 0, none: !!x.none, avail: sub(x.avail), up: sub(x.up)};
 }
 function norm(o){
   const img = typeof o.img === 'string' && /^(https?:\/\/|data:image\/)/.test(o.img) ? o.img.replace(/^http:\/\//, 'https://') : '';
@@ -1408,6 +1408,10 @@ async function mangaChapters(it, node, ss){
   } catch (e) { console.warn(e); }
   return node.chapters || 0;
 }
+function seenSeason(it){
+  const m = String(it.prog || '').match(/temporada\s*(\d+)/i) || String(it.prog || '').match(/(\d+)\s*(?:ª|a|era|da|ra|ta)?\s*temporadas?/i);
+  return m ? +m[1] : 0;
+}
 function ssLabel(it, ss){
   if (it.cat === 'serie') return ss.s ? `Temporada ${ss.s}, capítulo ${ss.e}` : '';
   if (it.cat === 'manga') return (ss.chain > 1 ? `${ss.ttl}, ` : '') + (ss.e ? `capítulo ${ss.e}` : 'último capítulo (sin dato)');
@@ -1437,7 +1441,15 @@ async function ssBaseAL(it){
   const up = alSequels(cur, it.cat).find(n => n.status === 'NOT_YET_RELEASED');
   const ss = {v: SS_V, src: 'anilist', id: cur.id, chain: chain.length, ttl: alTitle(cur), avail: null, up: up ? {t: alTitle(up), d: alDate(up.startDate)} : null};
   if (it.cat === 'manga') { ss.e = await mangaChapters(it, cur, ss); return ss; }
-  const tvs = chain.filter(alIsTv), lastTv = tvs[tvs.length - 1];
+  const tvs = chain.filter(alIsTv), mySeason = seenSeason(it);
+  if (mySeason && mySeason < tvs.length) {
+    const mine = tvs[mySeason - 1], next = tvs[mySeason];
+    ss.s = mySeason; ss.tv = mine.id; ss.e = alAired(mine);
+    ss.nx = {kind: 'season', t: alTitle(next), d: alDate(next.startDate), id: next.id, s: mySeason + 1};
+    ss.avail = ss.nx;
+    return ss;
+  }
+  const lastTv = tvs[tvs.length - 1];
   ss.s = tvs.length; ss.tv = lastTv ? lastTv.id : 0; ss.e = lastTv ? alAired(lastTv) : 0;
   if (cur.format === 'MOVIE' && chain.indexOf(cur) > chain.indexOf(lastTv)) ss.mv = alTitle(cur);
   if (lastTv && lastTv.status === 'RELEASING' && !ss.up) ss.up = {t: `Temporada ${ss.s}, capítulo ${ss.e + 1}`, d: ''};
@@ -1450,6 +1462,7 @@ async function ssCheckAL(it){
   const seqs = alSequels(m, it.cat);
   const av = seqs.find(alReleased), up = seqs.find(n => n.status === 'NOT_YET_RELEASED');
   ss.avail = null; ss.up = up ? {t: alTitle(up), d: alDate(up.startDate)} : null;
+  if (ss.nx) { ss.avail = {...ss.nx}; return; }
   if (av) { ss.avail = {kind: it.cat === 'manga' ? 'sequel' : av.format === 'MOVIE' ? 'movie' : 'season', t: alTitle(av), d: alDate(av.startDate), id: av.id, s: ss.s + (alIsTv(av) ? 1 : 0)}; return; }
   if (it.cat === 'manga') {
     const ch = await mangaChapters(it, m, ss);
@@ -1485,6 +1498,11 @@ async function ssBaseTV(it){
   if (!best || best.score < .55) return null;
   const st = tvState(await getJSON('https://api.tvmaze.com/shows/' + best.r.x.id + '/episodes'));
   if (!st.last) return null;
+  const seen = seenSeason(it);
+  if (seen && seen < st.last.season) {
+    const mine = st.aired.filter(x => x.season === seen), first = st.aired.find(x => x.season === seen + 1);
+    return {v: SS_V, src: 'tvmaze', id: best.r.x.id, s: seen, e: mine.length ? mine[mine.length - 1].number : 0, avail: {kind: 'season', t: `Temporada ${seen + 1}`, d: first ? first.airdate : '', s: seen + 1, e: 0}, up: null};
+  }
   return {v: SS_V, src: 'tvmaze', id: best.r.x.id, s: st.last.season, e: st.last.number, avail: null, up: st.next ? {t: st.next.season > st.last.season ? `Temporada ${st.next.season}` : `Temporada ${st.next.season}, capítulo ${st.next.number}`, d: st.next.airdate || ''} : null};
 }
 async function ssCheckTV(it){
@@ -1578,7 +1596,7 @@ function renderFSS(){
   else if (ss.none) h = `<p class="muted">No encontré información de ${manga ? 'capítulos' : 'temporadas'} para este título.</p>`;
   else {
     const label = ssLabel(it, ss);
-    h = `<p>${verb}: <b>${esc(label.replace(/^capítulo/, 'el capítulo'))}</b></p><p class="muted">Era lo último que había al ${esc(fmtTs(ss.at))}.</p>`;
+    h = `<p>${verb}: <b>${esc(label.replace(/^capítulo/, 'el capítulo'))}</b></p><p class="muted">${ss.avail ? 'Anotado el' : 'Era lo último que había al'} ${esc(fmtTs(ss.at))}.</p>`;
     if (ss.avail) h = `<p class="ssnew">✦ ${ss.avail.kind === 'eps' || ss.avail.kind === 'ch' ? '' : 'Ya salió: '}<b>${esc(ss.avail.t)}</b>${ss.avail.d ? ` (${esc(fmtDay(ss.avail.d))})` : ''}</p>` + h + `<div class="row"><button class="btn sm pri" data-ss="start">${manga ? 'Lo sigo leyendo' : ss.avail.kind === 'eps' ? 'La sigo viendo' : 'La empiezo'}</button><button class="btn sm" data-ss="seen">Ya ${manga ? 'lo leí' : 'la vi'}</button></div>`;
     else h += ss.up ? `<p class="muted">Próximamente: ${esc(ss.up.t)}${ss.up.d ? ` (${esc(fmtDay(ss.up.d))})` : ''}. Te aviso cuando salga.</p>` : `<p class="muted">Te aviso si sale algo nuevo.</p>`;
   }
